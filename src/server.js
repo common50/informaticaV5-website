@@ -125,13 +125,13 @@ app.use(async (req, res, next) => {
 });
 
 function requireAuth(req, res, next) {
-  if (!req.user) return res.status(401).json({ error: 'log gewoon in ja' });
+  if (!req.user) return res.status(401).json({ error: 'blijf van die zoekbalk af en gebruik gewoon mijn ui' });
   if (req.user.is_banned) return res.status(403).json({ error: 'je bent eruit geflikt 😂🫵' });
   next();
 }
 
 function requireAdmin(req, res, next) {
-  if (!req.user) return res.status(401).json({ error: 'log gewoon in ja' });
+  if (!req.user) return res.status(401).json({ error: 'blijf van die zoekbalk af en gebruik gewoon mijn ui' });
   if (!req.user.is_admin) return res.status(403).json({ error: 'DAT MAG JIJ NIET DOEN GRRR' });
   next();
 }
