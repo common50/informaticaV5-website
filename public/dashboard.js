@@ -66,13 +66,46 @@ function renderWhoAmI() {
   if (me.is_admin) whoAmI.append(' · admin 🛡️');
 }
 
-function applyTheme(dark) {
-  document.documentElement.classList.toggle('dark', dark);
-  localStorage.setItem('theme', dark ? 'dark' : 'light');
-  document.getElementById('darkToggle').checked = dark;
+const themeSelect = document.getElementById('themeSelect');
+const themeSwatches = document.getElementById('themeSwatches');
+const SWATCH_VARS = ['--card', '--rail', '--danger', '--warn'];
+
+function renderThemeSwatches() {
+  themeSwatches.textContent = '';
+  const styles = getComputedStyle(document.documentElement);
+  for (const v of SWATCH_VARS) {
+    const dot = document.createElement('span');
+    dot.className = 'theme-swatch';
+    dot.style.background = styles.getPropertyValue(v).trim();
+    themeSwatches.appendChild(dot);
+  }
 }
-document.getElementById('darkToggle').addEventListener('change', (e) => applyTheme(e.target.checked));
-document.getElementById('darkToggle').checked = document.documentElement.classList.contains('dark');
+
+const themeGroups = new Map();
+for (const t of THEMES) {
+  if (!themeGroups.has(t.group)) {
+    const group = document.createElement('optgroup');
+    group.label = t.group;
+    themeGroups.set(t.group, group);
+    themeSelect.appendChild(group);
+  }
+  const option = document.createElement('option');
+  option.value = t.id;
+  option.textContent = t.name;
+  themeGroups.get(t.group).appendChild(option);
+}
+
+themeSelect.value = document.documentElement.dataset.theme || 'light';
+renderThemeSwatches();
+
+themeSelect.addEventListener('change', (e) => {
+  applyTheme(e.target.value);
+  renderThemeSwatches();
+});
+window.addEventListener('themechange', (e) => {
+  themeSelect.value = e.detail;
+  renderThemeSwatches();
+});
 
 professionalToggle.addEventListener('change', async (e) => {
   const data = await postVerzoek('/api/admin/professional-mode', { professional_mode: e.target.checked });

@@ -3,9 +3,8 @@
 <head>
     <title>dashboard</title>
     <link rel="stylesheet" href="meow.css">
-    <script>
-        document.documentElement.classList.toggle('dark', localStorage.getItem('theme') === 'dark');
-    </script>
+    <link rel="stylesheet" href="themes.css">
+    <script src="theme.js"></script>
 </head>
 <body>
     <div class="app">
@@ -81,13 +80,11 @@
             <div class="view settings-panel hidden" id="settingsPanel">
                 <div class="setting-row">
                     <div>
-                        <h4>donkere modus</h4>
-                        <p>maak alles *duister*</p>
+                        <h4>thema</h4>
+                        <p>kies een kleurthema, ook kleurenblind-vriendelijk</p>
+                        <div class="theme-swatches" id="themeSwatches" aria-hidden="true"></div>
                     </div>
-                    <label class="switch">
-                        <input type="checkbox" id="darkToggle">
-                        <span class="slider"></span>
-                    </label>
+                    <select class="theme-select" id="themeSelect" aria-label="thema kiezen"></select>
                 </div>
                 <div class="setting-row hidden" id="professionalRow">
                     <div>

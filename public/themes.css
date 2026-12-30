@@ -1,0 +1,370 @@
+/* themakleuren: gedeeld door dashboard (meow.css) en login/register (style.css) */
+/* light en dark zijn de originele kleuren, met extra on-accent/on-danger/on-warn voor leesbare tekst */
+
+:root {
+  --bg: #f0f0f0;
+  --rail: #5b5fc7;
+  --rail-active: #4a4ead;
+  --sidebar: #f5f5f5;
+  --border: #e0e0e0;
+  --card: #ffffff;
+  --text: #1a1a1a;
+  --muted: #777777;
+  --hover: #e9e9e9;
+  --received: #f0f0f0;
+  --input-bg: #ffffff;
+  --danger: #d64545;
+  --ok: #3fa04f;
+  --warn: #c98a00;
+  --on-accent: #ffffff;
+  --on-danger: #ffffff;
+  --on-warn: #1a1a1a;
+  --link: #4a4ead;
+  --error: #d64545;
+  --login-card: #ffffff;
+  --login-border: #cccccc;
+  --login-btn: #5b5fc7;
+  --login-btn-text: #ffffff;
+}
+
+html.dark, html[data-theme="dark"] {
+  --bg: #15151f;
+  --rail: #00123f;
+  --rail-active: #124b5c;
+  --sidebar: #00001a;
+  --border: #888888;
+  --card: #000010;
+  --text: #e8e8f0;
+  --muted: #8a8a9a;
+  --hover: #2a2a3d;
+  --received: #2a2a3d;
+  --input-bg: #262638;
+  --danger: #a0115f;
+  --ok: #00a38a;
+  --warn: #d9a441;
+  --on-accent: #ffffff;
+  --on-danger: #ffffff;
+  --on-warn: #1a1a1a;
+  --link: #8fa3ff;
+  --error: #ff6b8b;
+  --login-card: #21212f;
+  --login-border: #3a3a4e;
+  --login-btn: #4a4ead;
+  --login-btn-text: #ffffff;
+}
+
+html[data-theme="ocean"] {
+  --bg: #e8f2f8;
+  --rail: #0b6e8c;
+  --rail-active: #085772;
+  --sidebar: #f2f8fb;
+  --border: #c4dde8;
+  --card: #ffffff;
+  --text: #102a3a;
+  --muted: #456272;
+  --hover: #dceef6;
+  --received: #e4f1f7;
+  --input-bg: #ffffff;
+  --danger: #c0392b;
+  --ok: #1e8449;
+  --warn: #b9770e;
+  --on-accent: #ffffff;
+  --on-danger: #ffffff;
+  --on-warn: #141414;
+  --link: #0b6e8c;
+  --error: #b02e22;
+  --login-card: #ffffff;
+  --login-border: #c4dde8;
+  --login-btn: #0b6e8c;
+  --login-btn-text: #ffffff;
+}
+
+html[data-theme="latte"] {
+  --bg: #efe6d8;
+  --rail: #8c4a23;
+  --rail-active: #733c1b;
+  --sidebar: #f6efe5;
+  --border: #d8c8b4;
+  --card: #fffaf2;
+  --text: #2f241d;
+  --muted: #6e5a4b;
+  --hover: #ece1d1;
+  --received: #efe5d6;
+  --input-bg: #fffdf9;
+  --danger: #a93226;
+  --ok: #3d7a3a;
+  --warn: #9c6b12;
+  --on-accent: #ffffff;
+  --on-danger: #ffffff;
+  --on-warn: #ffffff;
+  --link: #8c4a23;
+  --error: #a93226;
+  --login-card: #fffaf2;
+  --login-border: #d8c8b4;
+  --login-btn: #8c4a23;
+  --login-btn-text: #ffffff;
+}
+
+html[data-theme="sakura"] {
+  --bg: #fceef3;
+  --rail: #ad2f63;
+  --rail-active: #8f2451;
+  --sidebar: #fff5f8;
+  --border: #efc9d8;
+  --card: #ffffff;
+  --text: #381624;
+  --muted: #7d4e60;
+  --hover: #fbe0ea;
+  --received: #fbe7ef;
+  --input-bg: #ffffff;
+  --danger: #b52b2b;
+  --ok: #2e7d4f;
+  --warn: #a86500;
+  --on-accent: #ffffff;
+  --on-danger: #ffffff;
+  --on-warn: #ffffff;
+  --link: #ad2f63;
+  --error: #b52b2b;
+  --login-card: #ffffff;
+  --login-border: #efc9d8;
+  --login-btn: #ad2f63;
+  --login-btn-text: #ffffff;
+}
+
+html[data-theme="midnight"] {
+  --bg: #0d1117;
+  --rail: #1d5fd6;
+  --rail-active: #3b82f6;
+  --sidebar: #161b22;
+  --border: #30363d;
+  --card: #0d1117;
+  --text: #e6edf3;
+  --muted: #8b949e;
+  --hover: #21262d;
+  --received: #21262d;
+  --input-bg: #161b22;
+  --danger: #c92a3b;
+  --ok: #2ea043;
+  --warn: #d29922;
+  --on-accent: #ffffff;
+  --on-danger: #ffffff;
+  --on-warn: #141414;
+  --link: #58a6ff;
+  --error: #ff7b72;
+  --login-card: #161b22;
+  --login-border: #30363d;
+  --login-btn: #1d5fd6;
+  --login-btn-text: #ffffff;
+}
+
+html[data-theme="forest"] {
+  --bg: #101a14;
+  --rail: #2d7a4f;
+  --rail-active: #3d9262;
+  --sidebar: #0c1510;
+  --border: #2a4333;
+  --card: #142219;
+  --text: #e3f1e7;
+  --muted: #92b09c;
+  --hover: #1e3326;
+  --received: #1e3326;
+  --input-bg: #1a2d21;
+  --danger: #c0392b;
+  --ok: #3fa04f;
+  --warn: #d9a441;
+  --on-accent: #ffffff;
+  --on-danger: #ffffff;
+  --on-warn: #141414;
+  --link: #58b98a;
+  --error: #ff7b72;
+  --login-card: #142219;
+  --login-border: #2a4333;
+  --login-btn: #2d7a4f;
+  --login-btn-text: #ffffff;
+}
+
+html[data-theme="sunset"] {
+  --bg: #1c1421;
+  --rail: #b34a1e;
+  --rail-active: #d45d2b;
+  --sidebar: #150f19;
+  --border: #3d2b44;
+  --card: #251a2c;
+  --text: #f5eaf4;
+  --muted: #b79fb8;
+  --hover: #35243e;
+  --received: #35243e;
+  --input-bg: #302038;
+  --danger: #b81d47;
+  --ok: #3fa08c;
+  --warn: #e0a338;
+  --on-accent: #ffffff;
+  --on-danger: #ffffff;
+  --on-warn: #24130a;
+  --link: #ff9e64;
+  --error: #ff7b93;
+  --login-card: #251a2c;
+  --login-border: #3d2b44;
+  --login-btn: #b34a1e;
+  --login-btn-text: #ffffff;
+}
+
+html[data-theme="cb-rg"] {
+  --bg: #f4f6f8;
+  --rail: #0072B2;
+  --rail-active: #005a8e;
+  --sidebar: #fafbfc;
+  --border: #cbd5e1;
+  --card: #ffffff;
+  --text: #14181c;
+  --muted: #4b5563;
+  --hover: #e5ebf0;
+  --received: #e8eef4;
+  --input-bg: #ffffff;
+  --danger: #B84A00;
+  --ok: #009E73;
+  --warn: #E69F00;
+  --on-accent: #ffffff;
+  --on-danger: #ffffff;
+  --on-warn: #141414;
+  --link: #005a8e;
+  --error: #B84A00;
+  --login-card: #ffffff;
+  --login-border: #cbd5e1;
+  --login-btn: #0072B2;
+  --login-btn-text: #ffffff;
+}
+
+html[data-theme="cb-tritan"] {
+  --bg: #f3f4f6;
+  --rail: #0F6B78;
+  --rail-active: #0a505a;
+  --sidebar: #fafafa;
+  --border: #d1d5db;
+  --card: #ffffff;
+  --text: #151a21;
+  --muted: #4b5563;
+  --hover: #e5e7eb;
+  --received: #e5ebee;
+  --input-bg: #ffffff;
+  --danger: #B91C3C;
+  --ok: #0F6B78;
+  --warn: #6B21A8;
+  --on-accent: #ffffff;
+  --on-danger: #ffffff;
+  --on-warn: #ffffff;
+  --link: #0F6B78;
+  --error: #B91C3C;
+  --login-card: #ffffff;
+  --login-border: #d1d5db;
+  --login-btn: #0F6B78;
+  --login-btn-text: #ffffff;
+}
+
+html[data-theme="cb-dark"] {
+  --bg: #10161e;
+  --rail: #56B4E9;
+  --rail-active: #0072B2;
+  --sidebar: #151e28;
+  --border: #33475b;
+  --card: #16202c;
+  --text: #eef4fa;
+  --muted: #a3b6c8;
+  --hover: #233242;
+  --received: #2c3e52;
+  --input-bg: #1d2a38;
+  --danger: #E69F00;
+  --ok: #009E73;
+  --warn: #CC79A7;
+  --on-accent: #0a1a26;
+  --on-danger: #1a1206;
+  --on-warn: #1a1a1a;
+  --link: #56B4E9;
+  --error: #F0E442;
+  --login-card: #16202c;
+  --login-border: #33475b;
+  --login-btn: #56B4E9;
+  --login-btn-text: #0a1a26;
+}
+
+html[data-theme="cb-mono"] {
+  --bg: #f7f7f7;
+  --rail: #111111;
+  --rail-active: #444444;
+  --sidebar: #ffffff;
+  --border: #555555;
+  --card: #ffffff;
+  --text: #000000;
+  --muted: #333333;
+  --hover: #e8e8e8;
+  --received: #ededed;
+  --input-bg: #ffffff;
+  --danger: #000000;
+  --ok: #111111;
+  --warn: #555555;
+  --on-accent: #ffffff;
+  --on-danger: #ffffff;
+  --on-warn: #ffffff;
+  --link: #000000;
+  --error: #000000;
+  --login-card: #ffffff;
+  --login-border: #555555;
+  --login-btn: #111111;
+  --login-btn-text: #ffffff;
+}
+
+/* kleurenblind-thema's: niet alleen op kleur vertrouwen */
+html[data-theme^="cb-"] .btn-sm.danger {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+html[data-theme^="cb-"] .pill.danger { font-weight: 700; }
+html[data-theme^="cb-"] .message .time,
+html[data-theme^="cb-"] .message .sender { opacity: 0.88; }
+html[data-theme^="cb-"] :focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+
+/* monochroom: primaire knoppen vol zwart, gevaar-knoppen wit met dikke rand */
+html[data-theme="cb-mono"] .btn-sm.danger {
+  background: #ffffff;
+  color: #000000;
+  border: 2px solid #000000;
+  font-weight: 700;
+}
+html[data-theme="cb-mono"] .pill.rail { background: #000000; color: #ffffff; }
+html[data-theme="cb-mono"] .pill.warn { background: #666666; color: #ffffff; }
+html[data-theme="cb-mono"] .pill.danger {
+  background: #ffffff;
+  color: #000000;
+  box-shadow: inset 0 0 0 2px #000000;
+}
+html[data-theme="cb-mono"] .message.received { box-shadow: inset 0 0 0 1px #888888; }
+html[data-theme="cb-mono"] a { text-decoration: underline; }
+
+/* thema-kiezer in instellingen */
+.setting-row + .setting-row { margin-top: 12px; }
+.theme-select {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--input-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9em;
+  max-width: 100%;
+  cursor: pointer;
+}
+.theme-swatches {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.theme-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  display: inline-block;
+}
