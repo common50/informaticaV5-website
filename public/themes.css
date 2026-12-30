@@ -209,6 +209,32 @@ html[data-theme="sunset"] {
   --login-btn-text: #ffffff;
 }
 
+html[data-theme="hc-dark"] {
+  --bg: #000000;
+  --rail: #00d8ff;
+  --rail-active: #00384d;
+  --sidebar: #000000;
+  --border: #e8e8e8;
+  --card: #000000;
+  --text: #ffffff;
+  --muted: #d8d8d8;
+  --hover: #222222;
+  --received: #141414;
+  --input-bg: #000000;
+  --danger: #e60000;
+  --ok: #00e07f;
+  --warn: #ffe600;
+  --on-accent: #000000;
+  --on-danger: #ffffff;
+  --on-warn: #000000;
+  --link: #00d8ff;
+  --error: #ff8080;
+  --login-card: #0d0d0d;
+  --login-border: #e8e8e8;
+  --login-btn: #00d8ff;
+  --login-btn-text: #000000;
+}
+
 html[data-theme="cb-rg"] {
   --bg: #f4f6f8;
   --rail: #0072B2;
@@ -342,6 +368,16 @@ html[data-theme="cb-mono"] .pill.danger {
 }
 html[data-theme="cb-mono"] .message.received { box-shadow: inset 0 0 0 1px #888888; }
 html[data-theme="cb-mono"] a { text-decoration: underline; }
+
+/* donker hoog contrast: harde randen op zwart, gele focusring */
+html[data-theme="hc-dark"] .btn-sm { border: 1px solid #ffffff; }
+html[data-theme="hc-dark"] .message.received { box-shadow: inset 0 0 0 1px #e8e8e8; }
+html[data-theme="hc-dark"] .login-container { border: 1px solid #e8e8e8; }
+html[data-theme="hc-dark"] a { text-decoration: underline; }
+html[data-theme="hc-dark"] :focus-visible {
+  outline: 3px solid #ffe600;
+  outline-offset: 3px;
+}
 
 /* thema-kiezer in instellingen */
 .setting-row + .setting-row { margin-top: 12px; }

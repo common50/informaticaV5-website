@@ -1,16 +1,17 @@
 const THEMES = [
-  { id: 'light', name: 'licht', group: 'standaard' },
-  { id: 'dark', name: 'donker', group: 'standaard' },
-  { id: 'ocean', name: 'oceaan (licht blauw)', group: "extra thema's" },
-  { id: 'latte', name: 'latte (warm crème)', group: "extra thema's" },
-  { id: 'sakura', name: 'sakura (zacht roze)', group: "extra thema's" },
-  { id: 'midnight', name: 'middernacht (donker blauw)', group: "extra thema's" },
-  { id: 'forest', name: 'bos (donker groen)', group: "extra thema's" },
-  { id: 'sunset', name: 'zonsondergang (paars/oranje)', group: "extra thema's" },
-  { id: 'cb-rg', name: 'rood-groen blind (blauw/oranje)', group: 'kleurenblind-vriendelijk' },
-  { id: 'cb-tritan', name: 'blauw-geel blind (teal/rood)', group: 'kleurenblind-vriendelijk' },
-  { id: 'cb-dark', name: 'kleurenblind donker (blauw/oranje)', group: 'kleurenblind-vriendelijk' },
-  { id: 'cb-mono', name: 'hoog contrast grijstinten (zonder kleur)', group: 'kleurenblind-vriendelijk' }
+  { id: 'light', name: 'licht', group: "lichte thema's" },
+  { id: 'ocean', name: 'oceaan (blauw)', group: "lichte thema's" },
+  { id: 'latte', name: 'latte (crème)', group: "lichte thema's" },
+  { id: 'sakura', name: 'sakura (roze)', group: "lichte thema's" },
+  { id: 'dark', name: 'donker', group: "donkere thema's" },
+  { id: 'midnight', name: 'middernacht (blauw)', group: "donkere thema's" },
+  { id: 'forest', name: 'bos (groen)', group: "donkere thema's" },
+  { id: 'sunset', name: 'zonsondergang (paars/oranje)', group: "donkere thema's" },
+  { id: 'hc-dark', name: 'hoog contrast', group: "donkere thema's" },
+  { id: 'cb-rg', name: 'rood-groen blind (blauw/oranje)', group: 'kleurenblind licht' },
+  { id: 'cb-tritan', name: 'blauw-geel blind (teal/rood)', group: 'kleurenblind licht' },
+  { id: 'cb-mono', name: 'hoog contrast grijstinten (zonder kleur)', group: 'kleurenblind licht' },
+  { id: 'cb-dark', name: 'blauw/oranje (Okabe-Ito)', group: 'kleurenblind donker' }
 ];
 
 function isValidTheme(id) {
