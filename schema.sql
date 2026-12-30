@@ -7,8 +7,8 @@
 
 -- dit bestand is de complete stand voor een NIEUWE database
 -- voor een bestaande database draai je migrations/002_chats.sql,
--- migrations/003_hammers_shop.sql, migrations/004_cosmetics.sql
--- en migrations/005_images.sql
+-- migrations/003_hammers_shop.sql, migrations/004_cosmetics.sql,
+-- migrations/005_images.sql en migrations/006_site_settings.sql
 
 -- test acc en ww:
 -- mittens: iLoveF1sh!
@@ -221,3 +221,13 @@ CREATE TABLE team_message_images (
     FOREIGN KEY (message_id) REFERENCES team_messages(id) ON DELETE CASCADE,
     FOREIGN KEY (image_id) REFERENCES images(id) ON DELETE CASCADE
 );
+
+-- site-brede instellingen die een admin kan omzetten, zoals professionele modus
+CREATE TABLE site_settings (
+    key VARCHAR(50) PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+INSERT INTO site_settings (key, value) VALUES ('professional_mode', 'false')
+ON CONFLICT (key) DO NOTHING;

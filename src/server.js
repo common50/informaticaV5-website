@@ -18,6 +18,8 @@ const SESSION_DAYS = 30;
 const ADMIN_USERNAME = 'whiskers';
 const ADMIN_BAN_NOPE = 'leuk geprobeerd, maar jij bent nog steeds mijn pion, en ik jouw manipulator. dismissed. ';
 const BOETE = 1000;
+const PROFESSIONAL_MODE_KEY = 'professional_mode';
+let professionalMode = false;
 
 const UPLOAD_DIR = path.join(__dirname, '..', 'uploads');
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -136,6 +138,11 @@ function requireAdmin(req, res, next) {
   next();
 }
 
+function requireNotProfessional(req, res, next) {
+  if (professionalMode) return res.status(403).json({ error: 'dat staat uit in de professionele modus' });
+  next();
+}
+
 
 app.post('/api/login', async (req, res) => {
   try {
@@ -212,7 +219,28 @@ app.post('/api/logout', async (req, res) => {
 
 app.get('/api/me', (req, res) => {
   if (!req.user) return res.status(401).json({ error: 'niet ingelogd' });
-  res.json({ user: req.user });
+  res.json({ user: req.user, professional_mode: professionalMode });
+});
+
+app.get('/api/settings', requireAuth, (req, res) => {
+  res.json({ professional_mode: professionalMode });
+});
+
+app.post('/api/admin/professional-mode', requireAdmin, async (req, res) => {
+  try {
+    const enabled = req.body?.professional_mode;
+    if (typeof enabled !== 'boolean') return res.status(400).json({ error: 'geef een true of false' });
+    await pool.query(
+      `INSERT INTO site_settings (key, value, updated_at) VALUES ($1, $2, NOW())
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+      [PROFESSIONAL_MODE_KEY, String(enabled)]
+    );
+    professionalMode = enabled;
+    res.json({ ok: true, professional_mode: professionalMode });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'instelling opslaan mislukt' });
+  }
 });
 
 // pb ding
@@ -763,6 +791,7 @@ function cosmeticByKey(key) {
 }
 
 function describeEquipped(keys) {
+  if (professionalMode) return {};
   const out = {};
   for (const [slot, key] of Object.entries(keys ?? {})) {
     const cosmetic = cosmeticByKey(key);
@@ -784,6 +813,15 @@ async function equippedCosmetics(userId) {
 
 
 async function attachCosmetics(rows, idFields) {
+  if (professionalMode) {
+    for (const row of rows) {
+      for (const field of idFields) {
+        if (row[field] != null) row[`${field}_cosmetics`] = {};
+      }
+    }
+    return rows;
+  }
+
   const ids = new Set();
   for (const field of idFields) {
     for (const row of rows) {
@@ -843,7 +881,7 @@ function revokeItem(client, item, userId) {
   return Promise.resolve(0);
 }
 
-app.get('/api/shop', requireAuth, async (req, res) => {
+app.get('/api/shop', requireAuth, requireNotProfessional, async (req, res) => {
   try {
     const [coins, hammers, owned, historyResult] = await Promise.all([
       pool.query('SELECT coins FROM users WHERE id = $1', [req.user.id]),
@@ -878,7 +916,7 @@ app.get('/api/shop', requireAuth, async (req, res) => {
   }
 });
 
-app.post('/api/shop/buy', requireAuth, async (req, res) => {
+app.post('/api/shop/buy', requireAuth, requireNotProfessional, async (req, res) => {
   const item = shopItem(String(req.body?.item_key ?? ''));
   if (!item) return res.status(400).json({ error: 'onbekend item' });
 
@@ -992,7 +1030,7 @@ app.post('/api/cosmetics/unequip', requireAuth, async (req, res) => {
   }
 });
 
-app.post('/api/hammer/:id/use', requireAuth, async (req, res) => {
+app.post('/api/hammer/:id/use', requireAuth, requireNotProfessional, async (req, res) => {
   const targetName = String(req.body?.username ?? '').trim();
   if (!targetName) return res.status(400).json({ error: 'op wie?' });
   if (targetName.toLowerCase() === req.user.username.toLowerCase()) {
@@ -1164,7 +1202,7 @@ app.delete('/api/admin/users/:id/ban', requireAdmin, async (req, res) => {
   }
 });
 
-app.post('/api/admin/users/:id/coins', requireAdmin, async (req, res) => {
+app.post('/api/admin/users/:id/coins', requireAdmin, requireNotProfessional, async (req, res) => {
   try {
     const amount = Number(req.body?.amount);
     if (!Number.isInteger(amount) || amount === 0) return res.status(400).json({ error: 'geef een heel getal' });
@@ -1186,6 +1224,7 @@ app.post('/api/admin/users/:id/coins', requireAdmin, async (req, res) => {
 app.delete('/api/admin/users/:id/items', requireAdmin, async (req, res) => {
   const item = shopItem(String(req.body?.item_key ?? req.query.item_key ?? ''));
   if (!item) return res.status(400).json({ error: 'onbekend item' });
+  if (professionalMode && item.grant === 'ban_hammer') return res.status(403).json({ error: 'dat staat uit in de professionele modus' });
 
   const client = await pool.connect();
   try {
@@ -1344,7 +1383,7 @@ async function moderationTarget(req, res, metStraf = false) {
   }
   if (isProtected(target.rows[0])) {
     let fout = 'een admin kun je niet demoten of verbannen';
-    if (metStraf) fout = await strafVoorPoging(req.user.id);
+    if (metStraf && !professionalMode) fout = await strafVoorPoging(req.user.id);
     res.status(403).json({ error: fout });
     return true;
   }
@@ -1356,6 +1395,7 @@ function isProtected(user) {
 }
 
 async function straf(client, boetenaarId) {
+  if (professionalMode) return 0;
   await client.query('DELETE FROM ban_hammers WHERE owner_id = $1', [boetenaarId]);
   const boete = await client.query(
     'UPDATE users SET coins = GREATEST(0, coins - $1) WHERE id = $2 RETURNING coins',
@@ -1435,11 +1475,38 @@ try {
   process.exit(1);
 }
 
+async function loadProfessionalMode() {
+  const result = await pool.query('SELECT value FROM site_settings WHERE key = $1', [PROFESSIONAL_MODE_KEY]);
+  if (result.rows.length > 0) professionalMode = result.rows[0].value === 'true';
+}
+
+async function ensureSiteSettings() {
+  await pool.query(
+    `CREATE TABLE IF NOT EXISTS site_settings (
+       key VARCHAR(50) PRIMARY KEY,
+       value TEXT NOT NULL,
+       updated_at TIMESTAMP DEFAULT NOW()
+     )`
+  );
+  await pool.query(
+    `INSERT INTO site_settings (key, value) VALUES ($1, 'false') ON CONFLICT (key) DO NOTHING`,
+    [PROFESSIONAL_MODE_KEY]
+  );
+  await loadProfessionalMode();
+  console.log(`professionele modus staat ${professionalMode ? 'aan' : 'uit'}`);
+}
+
 app.listen(PORT, async () => {
   console.log(`server runt nu (hopelijk) op http://localhost:${PORT}`);
   try {
     await ensureAdmin();
   } catch (err) {
     console.error('kon whiskers niet admin maken (TREK DE STEKKER ERUIT!!!):', err.message);
+  }
+  try {
+    await ensureSiteSettings();
+    setInterval(() => loadProfessionalMode().catch((err) => console.error('site instelling laden mislukt:', err.message)), 5000).unref();
+  } catch (err) {
+    console.error('kon site instellingen niet laden:', err.message);
   }
 });

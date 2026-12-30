@@ -14,11 +14,14 @@ const adminSearch = document.getElementById('adminSearch');
 const adminPanel = document.getElementById('adminPanel');
 const shopPanel = document.getElementById('shopPanel');
 const shopCoins = document.getElementById('shopCoins');
+const professionalRow = document.getElementById('professionalRow');
+const professionalToggle = document.getElementById('professionalToggle');
 const MESSAGE_WRAP_LENGTH = 40;
 const MESSAGE_MAX_LENGTH = 500;
 const MAX_IMAGES_PER_MESSAGE = 4;
 
 let me = null;
+let professionalMode = false;
 let currentChat = null;
 let currentView = 'chats';
 let friendData = { friends: [], incoming: [], outgoing: [] };
@@ -44,16 +47,23 @@ async function boot() {
     window.location.href = '/index.html';
     return;
   }
-  me = (await res.json()).user;
+  const meData = await res.json();
+  me = meData.user;
+  professionalMode = Boolean(meData.professional_mode);
   rememberCosmetics(me.id, me.cosmetics);
-  const whoAmI = document.getElementById('whoAmI');
-  whoAmI.textContent = '';
-  whoAmI.appendChild(styledName(`${me.username} (${me.id})`, me.cosmetics));
-  if (me.is_admin) whoAmI.append(' · admin 🛡️');
+  renderWhoAmI();
   document.getElementById('btnAdmin').classList.toggle('hidden', !me.is_admin);
+  applyProfessionalMode(professionalMode);
   showView('chats');
   resizeMessageBox();
   setInterval(refreshAll, 3000);
+}
+
+function renderWhoAmI() {
+  const whoAmI = document.getElementById('whoAmI');
+  whoAmI.textContent = '';
+  whoAmI.appendChild(styledName(`${me.username} (${me.id})`, professionalMode ? {} : me.cosmetics));
+  if (me.is_admin) whoAmI.append(' · admin 🛡️');
 }
 
 function applyTheme(dark) {
@@ -64,7 +74,14 @@ function applyTheme(dark) {
 document.getElementById('darkToggle').addEventListener('change', (e) => applyTheme(e.target.checked));
 document.getElementById('darkToggle').checked = document.documentElement.classList.contains('dark');
 
+professionalToggle.addEventListener('change', async (e) => {
+  const data = await postVerzoek('/api/admin/professional-mode', { professional_mode: e.target.checked });
+  if (data) await applyProfessionalMode(Boolean(data.professional_mode));
+  else professionalToggle.checked = professionalMode;
+});
+
 function showView(name) {
+  if (name === 'shop' && professionalMode) name = 'chats';
   currentView = name;
   for (const v of ['chats', 'people', 'admin', 'shop', 'settings']) {
     document.getElementById(`${v}Sidebar`).classList.toggle('hidden', v !== name);
@@ -230,7 +247,15 @@ async function renderCurrent(rows) {
 
 async function refreshAll() {
   try {
-    const [dms, teams] = await Promise.all([fetchDms(), fetchTeams()]);
+    const [dms, teams, settings] = await Promise.all([
+      fetchDms(),
+      fetchTeams(),
+      json(await api('/api/settings'))
+    ]);
+    if (settings && Boolean(settings.professional_mode) !== professionalMode) {
+      await applyProfessionalMode(Boolean(settings.professional_mode));
+      return;
+    }
     if (me.is_admin && currentView !== 'admin') {
       adminData = (await json(await api('/api/admin/users'))) ?? [];
     }
@@ -251,6 +276,35 @@ async function refreshEverything() {
   lastAdminSig = '';
   lastRender = { key: '', lastId: 0 };
   await refreshAll();
+}
+
+async function applyProfessionalMode(enabled) {
+  const changed = professionalMode !== enabled;
+  professionalMode = enabled;
+  professionalToggle.checked = enabled;
+  document.getElementById('btnShop').classList.toggle('hidden', professionalMode);
+  professionalRow.classList.toggle('hidden', !me?.is_admin);
+  if (!changed) return;
+
+  cosmeticCache.clear();
+  adminCatalog = [];
+  lastAdminSig = '';
+
+  const fresh = await json(await api('/api/me'));
+  if (fresh?.user) {
+    me = fresh.user;
+    rememberCosmetics(me.id, me.cosmetics);
+  }
+  renderWhoAmI();
+
+  if (professionalMode && currentView === 'shop') {
+    showView('chats');
+  }
+  await kolomRefresh();
+  if (currentView === 'admin') {
+    await loadAdminCatalog();
+    renderAdmin();
+  }
 }
 
 async function renderChatLists(stroopwafels, teams) {
@@ -296,7 +350,7 @@ async function renderChatLists(stroopwafels, teams) {
 function row(text, onClick, userId) {
   const li = document.createElement('li');
   li.className = 'chat-item';
-  const cosmetics = userId == null ? null : cosmeticCache.get(userId);
+  const cosmetics = userId == null || professionalMode ? null : cosmeticCache.get(userId);
   const frame = cosmetics?.frame?.value?.emoji;
   li.textContent = frame ? `${frame} ${text}` : text;
   applyCosmetics(li, cosmetics);
@@ -521,7 +575,7 @@ function rememberAll(rows, idField = 'id') {
 }
 
 function applyCosmetics(el, cosmetics) {
-  if (!cosmetics) return el;
+  if (professionalMode || !cosmetics) return el;
 
   const color = cosmetics.name_color?.value?.color;
   if (cosmetics.name_color?.value?.rainbow) {
@@ -537,7 +591,7 @@ function applyCosmetics(el, cosmetics) {
 }
 
 function nameSpan(text, onClick, userId) {
-  const n = styledName(text, userId == null ? null : cosmeticCache.get(userId));
+  const n = styledName(text, userId == null || professionalMode ? null : cosmeticCache.get(userId));
   if (onClick) n.addEventListener('click', onClick);
   return n;
 }
@@ -546,7 +600,7 @@ function styledName(text, cosmetics) {
   const n = document.createElement('span'); // ik heb geen idee welke letter ik moet gebruiken ik doe wat goed voelt
   n.className = 'name';
   // het frame staat voor de naam, dus die zit in de text en niet er los naast
-  const frame = cosmetics?.frame?.value?.emoji;
+  const frame = professionalMode ? null : cosmetics?.frame?.value?.emoji;
   n.textContent = frame ? `${frame} ${text}` : text;
   applyCosmetics(n, cosmetics);
   return n;
@@ -707,7 +761,7 @@ async function renderAdminLists() {
 }
 
 async function loadAdminCatalog() {
-  if (adminCatalog.length > 0) return;
+  if (professionalMode || adminCatalog.length > 0) return;
   adminCatalog = (await json(await api('/api/shop')))?.items ?? [];
 }
 
@@ -821,33 +875,35 @@ function renderAdminPanel() {
     }));
   }
 
-  adminPanel.appendChild(label('poespunten'));
+  if (!professionalMode) {
+    adminPanel.appendChild(label('poespunten'));
 
-  const plus = btn('geven', 'primary', () => coinsPrompt(u, 1));
-  const min = btn('afpakken', 'danger', () => coinsPrompt(u, -1));
-  adminPanel.appendChild(itemRow(`${u.coins} 🪙`, 'geven of afpakken', coinButtons(plus, min)));
+    const plus = btn('geven', 'primary', () => coinsPrompt(u, 1));
+    const min = btn('afpakken', 'danger', () => coinsPrompt(u, -1));
+    adminPanel.appendChild(itemRow(`${u.coins} 🪙`, 'geven of afpakken', coinButtons(plus, min)));
 
-  adminPanel.appendChild(label('spul'));
+    adminPanel.appendChild(label('spul'));
 
-  const spul = [];
-  for (const owned of u.owned) {
-    const item = adminCatalog.find((c) => c.key === owned.key);
-    if (item) spul.push({ ...item, equipped: owned.equipped });
-  }
-  if (u.hammers > 0) spul.push({ key: 'ban_hammer', name: '🔨 ban hammer', grant: 'ban_hammer', blurb: `${u.hammers} in bezit` });
+    const spul = [];
+    for (const owned of u.owned) {
+      const item = adminCatalog.find((c) => c.key === owned.key);
+      if (item) spul.push({ ...item, equipped: owned.equipped });
+    }
+    if (u.hammers > 0) spul.push({ key: 'ban_hammer', name: '🔨 ban hammer', grant: 'ban_hammer', blurb: `${u.hammers} in bezit` });
 
-  if (spul.length === 0) {
-    adminPanel.appendChild(emptyBox('niets om af te pakken 😿'));
-  } else {
-    for (const item of spul) {
-      adminPanel.appendChild(
-        rowCard(item.name, item.equipped ? 'gedragen' : (item.blurb ?? 'in bezit'), 'afpakken', 'danger', async () => {
-          if (!confirm(`${item.name} van ${u.username} afpakken?`)) return;
-          if (await moderatie(`/api/admin/users/${u.id}/items`, { method: 'DELETE' }, { item_key: item.key })) {
-            if (item.equipped) rememberCosmetics(u.id, null);
-          }
-        })
-      );
+    if (spul.length === 0) {
+      adminPanel.appendChild(emptyBox('niets om af te pakken 😿'));
+    } else {
+      for (const item of spul) {
+        adminPanel.appendChild(
+          rowCard(item.name, item.equipped ? 'gedragen' : (item.blurb ?? 'in bezit'), 'afpakken', 'danger', async () => {
+            if (!confirm(`${item.name} van ${u.username} afpakken?`)) return;
+            if (await moderatie(`/api/admin/users/${u.id}/items`, { method: 'DELETE' }, { item_key: item.key })) {
+              if (item.equipped) rememberCosmetics(u.id, null);
+            }
+          })
+        );
+      }
     }
   }
 
@@ -969,6 +1025,10 @@ async function postVerzoek(url, body, options = {}) {
 }
 
 async function renderShop() {
+  if (professionalMode) {
+    showView('chats');
+    return;
+  }
   await loadShop();
 
   shopCoins.textContent = `${shopData.coins} 🪙`;
