@@ -1,7 +1,5 @@
-// centraal document voor de overzichtspagina's van de site (het "blokken.php" van onze node/js-site).
-// hier staan de databasequeries via pool, het gedeelde menu met iconen en submenu,
-// de pagina-opmaak/layout en de spam- en invoerbeveiliging op één plek.
-// directe toegang tot dit bestand via de browser wordt geblokkeerd met http 403.
+// overzichtspagina's, databasequeries en formulierbeveiliging op één plek.
+// direct openen van dit bestand via de browser geeft 403.
 
 const crypto = require('crypto');
 const express = require('express');
@@ -29,23 +27,21 @@ function formatDatum(waarde) {
   return escapeHtml(d.toLocaleString('nl-NL', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }));
 }
 
-// centraal hoofdmenu: op alle pagina's identiek, alleen hier aan te passen
 const MENU_ITEMS = [
-  { href: '/dashboard.html', label: 'Chat', key: 'chat', icon: '/img/menu-chat.svg', alt: 'Icoon chat' },
-  { href: '/teams', label: 'Teams', key: 'teams', icon: '/img/menu-teams.svg', alt: 'Icoon teams' },
-  { href: '/mensen', label: 'Mensen', key: 'mensen', icon: '/img/menu-gebruikers.svg', alt: 'Icoon mensen' },
-  { href: '/leden', label: 'Teamleden', key: 'leden', icon: '/img/menu-leden.svg', alt: 'Icoon teamleden' },
-  { href: '/teams/nieuw', label: 'Nieuw team', key: 'nieuw-team', icon: '/img/menu-toevoegen.svg', alt: 'Icoon nieuw team aanmaken' }
+  { href: '/dashboard.html', label: 'chat', key: 'chat', icon: '/img/menu-chat.svg', alt: 'Icoon chat' },
+  { href: '/teams', label: 'teams', key: 'teams', icon: '/img/menu-teams.svg', alt: 'Icoon teams' },
+  { href: '/mensen', label: 'mensen', key: 'mensen', icon: '/img/menu-gebruikers.svg', alt: 'Icoon mensen' },
+  { href: '/leden', label: 'teamleden', key: 'leden', icon: '/img/menu-leden.svg', alt: 'Icoon teamleden' },
+  { href: '/teams/nieuw', label: 'nieuw team', key: 'nieuw-team', icon: '/img/menu-toevoegen.svg', alt: 'Icoon nieuw team' }
 ];
 
-// submenu in het hoofdmenu met vooringestelde selecties/filters
 const SUBMENU_ITEMS = [
-  { href: '/teams?sort=name&order=asc', label: 'Alle teams A–Z' },
-  { href: '/teams?mijn=1&sort=leden&order=desc', label: 'Mijn teams, grootste eerst' },
-  { href: '/teams?openbaar=1&sort=leden&order=desc', label: 'Openbare teams' },
-  { href: '/teams?recent=1&sort=created_at&order=desc', label: 'Nieuwe teams' },
-  { href: '/mensen?sort=username&order=asc', label: 'Mensen A–Z' },
-  { href: '/mensen?vrienden=1', label: 'Mijn vrienden' }
+  { href: '/teams?sort=name&order=asc', label: 'alle teams a–z' },
+  { href: '/teams?mijn=1&sort=leden&order=desc', label: 'mijn teams, grootste eerst' },
+  { href: '/teams?openbaar=1&sort=leden&order=desc', label: 'openbare teams' },
+  { href: '/teams?recent=1&sort=created_at&order=desc', label: 'nieuwe teams' },
+  { href: '/mensen?sort=username&order=asc', label: 'mensen a–z' },
+  { href: '/mensen?vrienden=1', label: 'mijn vrienden' }
 ];
 
 function renderMenu(actief, actiefUrl = '') {
@@ -66,7 +62,7 @@ function renderMenu(actief, actiefUrl = '') {
 ${links}
     <li class="menu-item menu-sub">
       <details class="submenu">
-        <summary class="submenu-titel">Selectie <span aria-hidden="true">▾</span></summary>
+        <summary class="submenu-titel">selectie <span aria-hidden="true">▾</span></summary>
         <ul class="submenu-lijst">
         ${subLinks}
         </ul>
@@ -80,15 +76,14 @@ function renderRail(actief) {
   const teamsActief = actief === 'teams' || actief === 'leden' || actief === 'nieuw-team';
   const mensenActief = actief === 'mensen';
   return `<nav class="icon-rail overzicht-rail" aria-label="Secties">
-    <a class="rail-icon" href="/dashboard.html" title="Chats" aria-label="Chats">💬</a>
-    <a class="rail-icon${teamsActief ? ' active' : ''}" href="/teams" title="Teams" aria-label="Teams">🏢</a>
-    <a class="rail-icon${mensenActief ? ' active' : ''}" href="/mensen" title="Mensen" aria-label="Mensen">👥</a>
-    <a class="rail-icon" href="/dashboard.html" title="Instellingen" aria-label="Instellingen">⚙️</a>
+    <a class="rail-icon" href="/dashboard.html" title="chats" aria-label="chats">💬</a>
+    <a class="rail-icon${teamsActief ? ' active' : ''}" href="/teams" title="teams" aria-label="teams">🏢</a>
+    <a class="rail-icon${mensenActief ? ' active' : ''}" href="/mensen" title="mensen" aria-label="mensen">👥</a>
   </nav>`;
 }
 
 function renderKruimels(delent) {
-  const delen = [{ label: 'Chat', href: '/dashboard.html' }, ...delent];
+  const delen = [{ label: 'chat', href: '/dashboard.html' }, ...delent];
   const html = delen.map((d, i) => {
     const laatste = i === delen.length - 1;
     if (laatste || !d.href) return `<span class="kruimel-huidig">${escapeHtml(d.label)}</span>`;
@@ -109,7 +104,7 @@ function renderPagina({ titel, subtitel = '', actief = '', bodyClass = '', inhou
   const leesHref = `/leesweergave?aan=${leesAan ? '0' : '1'}&terug=${encodeURIComponent(veiligeUrl)}`.replace(/&/g, '&amp;');
   const leesKlasse = leesAan ? ' leesweergave' : '';
   const naam = req.user ? escapeHtml(req.user.username) : 'gast';
-  const subtitelTekst = subtitel || 'Bekijk teams, leden en mensen op deze server en spring direct naar een chat.';
+  const subtitelTekst = subtitel || 'Teams, mensen en leden op deze server.';
 
   const html = `<!doctype html>
 <html lang="nl">
@@ -128,23 +123,23 @@ function renderPagina({ titel, subtitel = '', actief = '', bodyClass = '', inhou
     ${renderRail(actief)}
     <div class="overzicht-hoofd">
       <header class="bovenbalk">
-        <a class="merk-link" href="/dashboard.html"><img class="merk-icon" src="/img/menu-overzicht.svg" alt="Icoon overzicht" width="20" height="20">Overzicht</a>
+        <a class="merk-link" href="/dashboard.html"><img class="merk-icon" src="/img/menu-overzicht.svg" alt="Icoon chat" width="18" height="18">terug naar chat</a>
+        ${renderMenu(actief, req.originalUrl || '')}
         <div class="bovenbalk-rechts">
-          <span class="ingelogd-als">ingelogd als <strong class="ingelogd-naam">${naam}</strong></span>
-          <a class="leesweergave-knop" style="font-weight: 700;" href="${leesHref}">${leesAan ? 'Leesweergave uit' : 'Leesweergave'}</a>
+          <span class="ingelogd-als" style="font-size: 0.85rem;">ingelogd als <strong class="ingelogd-naam">${naam}</strong></span>
+          <a class="leesweergave-knop" href="${leesHref}">${leesAan ? 'Leesweergave uit' : 'Leesweergave'}</a>
         </div>
       </header>
-      ${renderMenu(actief, req.originalUrl || '')}
-      <main id="inhoud" class="overzicht-inhoud">
+      <main id="inhoud" class="overzicht-inhoud" style="max-width: 1280px;">
         ${renderKruimels(kruimels)}
-        <div class="pagina-kop">
-          <h1 class="pagina-titel" style="letter-spacing: 0.3px;">${escapeHtml(titel)}</h1>
-          <p class="ondertitel" style="font-style: italic;">${escapeHtml(subtitelTekst)}</p>
+        <div class="pagina-kop" style="margin-bottom: 14px;">
+          <h1 class="pagina-titel">${escapeHtml(titel)}</h1>
+          <p class="ondertitel">${escapeHtml(subtitelTekst)}</p>
         </div>
 ${inhoud}
       </main>
       <footer class="overzicht-footer">
-        <p><a href="/dashboard.html">Terug naar chat</a> · <a href="/teams">Teams</a> · <a href="/mensen">Mensen</a> · <a href="/leden">Teamleden</a> · <a href="/teams/nieuw">Nieuw team maken</a></p>
+        <p><a href="/dashboard.html">chat</a> · <a href="/teams">teams</a> · <a href="/mensen">mensen</a> · <a href="/leden">teamleden</a></p>
       </footer>
     </div>
   </div>
@@ -157,13 +152,12 @@ ${inhoud}
 function renderDbFoutPagina(req, res) {
   const inhoud = `<section class="kaart fout-kaart" role="alert">
     <h2>Databaseverbinding mislukt</h2>
-    <p>De server kon geen verbinding maken met de database. De pagina kan nu geen gegevens ophalen.</p>
-    <p>Controleer of PostgreSQL draait en ververs de pagina over een moment.</p>
-    <p><a class="knop" href="/teams">Probeer opnieuw</a> <a class="knop secundair" href="/dashboard.html">Naar de chat</a></p>
+    <p>De server kon geen verbinding maken met de database. Controleer of PostgreSQL draait en ververs de pagina zo opnieuw.</p>
+    <p class="knoppen-rij"><a class="knop" href="/teams">Opnieuw proberen</a> <a class="knop secundair" href="/dashboard.html">Terug naar chat</a></p>
   </section>`;
   renderPagina({
     titel: 'Databaseverbinding mislukt',
-    subtitel: 'Er is geen verbinding met de database mogelijk.',
+    subtitel: 'Geen verbinding met de database.',
     actief: '',
     bodyClass: 'page-fout',
     inhoud,
@@ -212,13 +206,13 @@ function renderFilterForm({ actie, query, sortOpties, standaardSort, placeholder
     .join('');
   return `<form class="filter-form kaart" method="get" action="${actie}">
   <div class="filter-rij">
-    <label class="filter-label" for="zoekveld">Zoeken</label>
+    <label class="filter-label" for="zoekveld">zoeken</label>
     <input type="search" id="zoekveld" name="q" value="${q}" placeholder="${escapeHtml(placeholder)}" maxlength="80">
-    <label class="filter-label" for="sorteerkeuze">Sorteer op</label>
+    <label class="filter-label" for="sorteerkeuze">sorteren</label>
     <select id="sorteerkeuze" name="sort" data-autosubmit>
       ${optiesHtml}
     </select>
-    <label class="filter-label" for="sorteervolgorde">Volgorde</label>
+    <label class="filter-label" for="sorteervolgorde">volgorde</label>
     <select id="sorteervolgorde" name="order" data-autosubmit>
       <option value="asc"${gekozenOrder === 'asc' ? ' selected' : ''}>oplopend</option>
       <option value="desc"${gekozenOrder === 'desc' ? ' selected' : ''}>aflopend</option>
@@ -236,8 +230,8 @@ function renderTabel(koppen, rijenHtml, extraClass = '') {
   const kopHtml = koppen.map((k) => `<th scope="col">${escapeHtml(k)}</th>`).join('');
   const bodyHtml = rijenHtml.length > 0
     ? rijenHtml.join('\n')
-    : `<tr><td colspan="${koppen.length}" class="leeg">Niets gevonden met deze selectie. Pas je zoekterm of filters aan.</td></tr>`;
-  return `<div class="tabel-wrapper kaart">
+    : `<tr><td colspan="${koppen.length}" class="leeg">Geen resultaten gevonden.</td></tr>`;
+  return `<div class="tabel-wrapper">
   <table class="data-tabel${extraClass ? ' ' + extraClass : ''}">
     <thead><tr>${kopHtml}</tr></thead>
     <tbody>
@@ -248,12 +242,12 @@ ${bodyHtml}
 }
 
 function renderVakjes(acties) {
-  return `<div class="filter-vakjes" role="group" aria-label="Filteren met checkboxes">
+  return `<div class="filter-vakjes" role="group" aria-label="Filteren">
       ${acties.map((v) => `<label class="vakje"><input type="checkbox" name="${v.naam}" value="1"${v.aan ? ' checked' : ''}> <span>${escapeHtml(v.label)}</span></label>`).join('\n      ')}
     </div>`;
 }
 
-// spam-beveiliging en formulierbeveiliging voor het team-aanmaakformulier
+// spam- en formulierbeveiliging
 const FORM_GEHEIM = crypto.randomBytes(32);
 const MIN_INVUL_TIJD_MS = 3000;
 const MAX_INVUL_TIJD_MS = 2 * 60 * 60 * 1000;
@@ -301,7 +295,7 @@ function controleerFormToken(token) {
   return { ok: true };
 }
 
-// per ingelogde gebruiker begrenzen (werkt ook achter een proxy en is niet te omzeilen via x-forwarded-for)
+// limiet per ingelogde gebruiker, niet per ip
 function controleerRateLimit(sleutel) {
   const nu = Date.now();
   const lijst = (verzendGeschiedenis.get(sleutel) || []).filter((t) => nu - t < SPAM_VENSTER_MS);
@@ -320,8 +314,8 @@ function controleerRateLimit(sleutel) {
 }
 
 const PRIVACY_OPTIES = {
-  open: 'Openbaar – iedereen kan direct meedoen',
-  besloten: 'Besloten – toegang via de eigenaar'
+  open: 'openbaar (iedereen kan meedoen)',
+  besloten: 'besloten (alleen via de eigenaar)'
 };
 
 function valideerTeamInvoer(body) {
@@ -364,28 +358,28 @@ async function renderNieuwTeamInhoud(pool, user, { waarden = { name: '', descrip
     .join('\n            ');
 
   const foutenHtml = fouten.length > 0
-    ? `<div class="form-fouten kaart" role="alert"><h3>Niet alles klopt nog</h3><ul>${fouten.map((f) => `<li>${escapeHtml(f)}</li>`).join('')}</ul></div>`
+    ? `<div class="form-fouten kaart" role="alert"><h3>Controleer je invoer</h3><ul>${fouten.map((f) => `<li>${escapeHtml(f)}</li>`).join('')}</ul></div>`
     : '';
 
   const mijnLijstHtml = mijnResult.rows.length > 0
-    ? `<ul class="mijn-teams-lijst">${mijnResult.rows.map((t) => `<li><a href="/dashboard.html?team=${Number(t.id)}"># ${escapeHtml(t.name)}</a> <span class="badge ${t.privacy === 'besloten' ? 'badge-besloten' : 'badge-open'}">${t.privacy === 'besloten' ? 'besloten' : 'open'}</span></li>`).join('')}</ul>`
-    : '<p class="muted-tekst">Je zit nog in geen enkel team. Maak hierboven je eerste team aan of bekijk <a href="/teams">alle teams</a>.</p>';
+    ? `<ul class="mijn-teams-lijst">${mijnResult.rows.map((t) => `<li><a href="/dashboard.html?team=${Number(t.id)}"># ${escapeHtml(t.name)}</a>${t.privacy === 'besloten' ? ' <span class="badge badge-besloten">besloten</span>' : ''}</li>`).join('')}</ul>`
+    : '<p class="muted-tekst">Je zit nog in geen team. <a href="/teams">Bekijk alle teams</a>.</p>';
 
   return `${foutenHtml}
   <div class="nieuw-team-grid">
     <form class="invoer-form kaart" method="post" action="/teams/nieuw">
       <div class="veld-groep">
-        <label for="veld-naam">Teamnaam <span class="verplicht" aria-hidden="true">*</span></label>
-        <input type="text" id="veld-naam" name="name" required minlength="2" maxlength="100" value="${escapeHtml(waarden.name)}" placeholder="bijv. Project Informatica" autocomplete="off">
-        <p class="veld-hint">2 tot 100 tekens; letters, cijfers en spaties.</p>
+        <label for="veld-naam">Teamnaam</label>
+        <input type="text" id="veld-naam" name="name" required minlength="2" maxlength="100" value="${escapeHtml(waarden.name)}" placeholder="bijv. project informatica" autocomplete="off">
+        <p class="veld-hint">2 tot 100 tekens (letters, cijfers, spaties, - of _).</p>
       </div>
       <div class="veld-groep">
-        <label for="veld-beschrijving">Beschrijving <span class="verplicht" aria-hidden="true">*</span></label>
-        <textarea id="veld-beschrijving" name="description" rows="4" required minlength="3" maxlength="280" placeholder="Waar gaat dit team over?">${escapeHtml(waarden.description)}</textarea>
-        <p class="veld-hint">Korte uitleg voor nieuwe leden (3 tot 280 tekens).</p>
+        <label for="veld-beschrijving">Beschrijving</label>
+        <textarea id="veld-beschrijving" name="description" rows="4" required minlength="3" maxlength="280" placeholder="waar gaat dit team over?">${escapeHtml(waarden.description)}</textarea>
+        <p class="veld-hint">3 tot 280 tekens.</p>
       </div>
       <div class="veld-groep">
-        <label for="veld-privacy">Toegang <span class="verplicht" aria-hidden="true">*</span></label>
+        <label for="veld-privacy">Toegang</label>
         <select id="veld-privacy" name="privacy" required>
             ${optiesHtml}
         </select>
@@ -399,13 +393,12 @@ async function renderNieuwTeamInhoud(pool, user, { waarden = { name: '', descrip
         <button type="submit" class="knop">Team aanmaken</button>
         <a class="knop secundair" href="/teams">Annuleren</a>
       </div>
-      <p class="veld-hint">Je wordt automatisch eigenaar en lid van het team. Je kunt maximaal 1 team per 30 seconden aanmaken.</p>
+      <p class="veld-hint">Je wordt automatisch eigenaar en lid van het team.</p>
     </form>
     <aside class="kaart mijn-teams-kaart">
-      <h2>Jouw teams</h2>
-      <p class="muted-tekst">Klik op een team om direct de chat te openen.</p>
+      <h2>Mijn teams</h2>
       ${mijnLijstHtml}
-      <p class="mijn-teams-links"><a href="/teams">Alle teams bekijken →</a><br><a href="/leden">Leden per team bekijken →</a></p>
+      <p class="mijn-teams-links"><a href="/teams">alle teams</a> · <a href="/leden">leden per team</a></p>
     </aside>
   </div>`;
 }
@@ -418,21 +411,20 @@ function escapeTerugUrl(raw) {
 }
 
 function register(app, pool) {
-  // beveiliging tegen directe toegang tot het centrale blokken-bestand via http
   const directeToegang = (req, res) => {
     res.status(403).type('html').send(`<!doctype html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>403 – geen toegang</title>
 <link rel="stylesheet" href="/meow.css"><link rel="stylesheet" href="/themes.css"><link rel="stylesheet" href="/overzicht.css"></head>
 <body class="overzicht-body page-fout"><main class="losse-fout" id="inhoud"><section class="kaart fout-kaart">
 <h1 class="pagina-titel">403 – Geen toegang</h1>
-<p>Dit is een intern bestand van de server en kan niet rechtstreeks in de browser worden geopend.</p>
+<p>Dit bestand is alleen voor de server en kan niet direct in de browser worden geopend.</p>
 <p><a class="knop" href="/dashboard.html">Terug naar de app</a></p>
 </section></main></body></html>`);
   };
   app.all(['/blokken', '/blokken.js', '/src/blokken.js', '/blokken.php'], directeToegang);
   app.use('/src', directeToegang);
 
-  // leesweergave (toegankelijkheid): cookie aan/uit en terug naar dezelfde pagina
+  // leesweergave aan/uit via cookie
   app.get('/leesweergave', (req, res) => {
     const aan = eenString(req.query.aan, '1') !== '0';
     const terug = escapeTerugUrl(req.query.terug);
@@ -440,7 +432,7 @@ function register(app, pool) {
     res.redirect(303, terug);
   });
 
-  // oude losse school-URL's verwijzen netjes door naar de pagina's in de app
+  // oude losse url's doorsturen
   app.get(['/school', '/school.html'], (req, res) => res.redirect(303, '/teams'));
   app.get(['/gebruikers', '/gebruikers.html'], (req, res) => {
     const params = new URLSearchParams();
@@ -454,7 +446,7 @@ function register(app, pool) {
   });
   app.all(['/toevoegen', '/toevoegen.html'], (req, res) => res.redirect(303, '/teams/nieuw'));
 
-  // deze pagina's maken deel uit van de ingelogde app: zonder sessie naar het inlogscherm
+  // ingelogd zijn is verplicht
   const paginaGate = (req, res, next) => {
     if (!req.user) return res.redirect(303, '/index.html');
     if (req.user.is_banned) {
@@ -478,7 +470,7 @@ function register(app, pool) {
     }
   };
 
-  // 1) Teams-pagina: teams uit database (teams, users, team_members) met sorteren, zoeken en 3 checkboxes
+  // teams
   app.get(['/teams', '/teams.html'], paginaGate, wrap(async (req, res) => {
     const sortOpties = {
       name: { label: 'teamnaam', sql: 'LOWER(t.name)' },
@@ -527,21 +519,22 @@ function register(app, pool) {
 
     const rijen = result.rows.map((t) => {
       const isBesloten = t.privacy === 'besloten';
-      const badges = `<div class="badge-rij"><span class="badge ${isBesloten ? 'badge-besloten' : 'badge-open'}">${isBesloten ? 'besloten' : 'open'}</span>${t.is_lid ? '<span class="badge badge-lid">lid</span>' : ''}</div>`;
+      const badges = `${isBesloten ? '<span class="badge badge-besloten">besloten</span>' : ''}${t.is_lid ? '<span class="badge badge-lid">lid</span>' : ''}`;
+      const badgeHtml = badges ? `<span class="badge-rij">${badges}</span>` : '';
       const beschrijving = t.description
         ? escapeHtml(t.description).replace(/\r?\n/g, '<br>')
-        : '<span class="muted-tekst">Geen beschrijving</span>';
+        : '<span class="muted-tekst">geen beschrijving</span>';
       const actieHref = (isBesloten && !t.is_lid)
         ? `/dashboard.html?dm=${Number(t.owner_id)}&amp;naam=${encodeURIComponent(t.eigenaar)}`
         : `/dashboard.html?team=${Number(t.id)}`;
       const actieLabel = (isBesloten && !t.is_lid) ? 'Vraag toegang' : 'Open chat';
       return `<tr${eenString(req.query.nieuw_team) === String(t.id) ? ' class="nieuw-rij"' : ''}>
-      <td class="team-cel"><a class="titel-link" href="/leden?team_id=${Number(t.id)}">${escapeHtml(t.name)}</a>${badges}</td>
+      <td class="team-cel"><a class="titel-link" href="/leden?team_id=${Number(t.id)}">${escapeHtml(t.name)}</a>${badgeHtml}</td>
       <td class="tabel-beschrijving">${beschrijving}</td>
       <td><a href="/mensen?q=${encodeURIComponent(t.eigenaar)}">${escapeHtml(t.eigenaar)}</a></td>
       <td><a href="/leden?team_id=${Number(t.id)}">${Number(t.aantal_leden)}</a></td>
       <td class="tabel-datum">${formatDatum(t.created_at)}</td>
-      <td><a class="knop klein${isBesloten && !t.is_lid ? ' secundair' : ''}" href="${actieHref}">${actieLabel}</a></td>
+      <td><a class="knop klein secundair" href="${actieHref}">${actieLabel}</a></td>
     </tr>`;
     });
 
@@ -553,20 +546,20 @@ function register(app, pool) {
 
     const totaal = totaalResult.rows[0] || { totaal: 0, openbaar: 0 };
     const geluktHtml = eenString(req.query.nieuw_team) !== ''
-      ? `<div class="gelukt-melding kaart" role="status"><p><strong>Team aangemaakt!</strong> Je team staat nu in de lijst en je bent automatisch lid. Klik op <em>Open chat</em> om te beginnen.</p></div>`
+      ? `<div class="gelukt-melding kaart" role="status"><p><strong>Team aangemaakt!</strong> Je bent automatisch lid en staat nu in de lijst.</p></div>`
       : '';
 
     const inhoud = `
   ${geluktHtml}
   <div class="actie-balk">
-    <p class="teller-tekst">${Number(totaal.totaal)} teams op de server (${Number(totaal.openbaar)} openbaar) · <strong>${rijen.length}</strong> getoond</p>
-    <a class="knop" href="/teams/nieuw">+ Nieuw team maken</a>
+    <p class="teller-tekst"><strong>${rijen.length}</strong> van ${Number(totaal.totaal)} teams getoond (${Number(totaal.openbaar)} openbaar)</p>
+    <a class="knop" href="/teams/nieuw">Nieuw team</a>
   </div>
-  ${renderFilterForm({ actie: '/teams', query, sortOpties, standaardSort: 'name', placeholder: 'zoek op teamnaam, beschrijving of eigenaar…', extraVeldenHtml: vakjesHtml })}
+  ${renderFilterForm({ actie: '/teams', query, sortOpties, standaardSort: 'name', placeholder: 'naam, beschrijving of eigenaar', extraVeldenHtml: vakjesHtml })}
   ${renderTabel(['Team', 'Beschrijving', 'Eigenaar', 'Leden', 'Aangemaakt', 'Chat'], rijen, 'teams-tabel')}`;
     renderPagina({
       titel: 'Teams',
-      subtitel: 'Vind een team om aan mee te doen, bekijk wie erin zit of maak een nieuw team aan.',
+      subtitel: 'Zoek een team, bekijk de leden of open de chat.',
       actief: 'teams',
       bodyClass: 'page-teams',
       inhoud,
@@ -574,7 +567,7 @@ function register(app, pool) {
     }, res);
   }));
 
-  // 2) Mensen-pagina: gebruikers uit database (users + team_members + friends) met sorteren, zoeken en 3 checkboxes
+  // mensen
   app.get(['/mensen', '/mensen.html'], paginaGate, wrap(async (req, res) => {
     const sortOpties = {
       username: { label: 'gebruikersnaam', sql: 'LOWER(u.username)' },
@@ -622,7 +615,7 @@ function register(app, pool) {
       const rolCel = u.is_admin ? '<span class="badge badge-admin">beheerder</span>' : 'lid';
       const actieCel = isZelf
         ? '<span class="muted-tekst">jijzelf</span>'
-        : `<a class="knop klein" href="/dashboard.html?dm=${Number(u.id)}&amp;naam=${encodeURIComponent(u.username)}">Chat</a>`;
+        : `<a class="knop klein secundair" href="/dashboard.html?dm=${Number(u.id)}&amp;naam=${encodeURIComponent(u.username)}">Chat</a>`;
       return `<tr>
       <td>${naamCel}</td>
       <td>${rolCel}</td>
@@ -640,14 +633,14 @@ function register(app, pool) {
 
     const inhoud = `
   <div class="actie-balk">
-    <p class="teller-tekst"><strong>${rijen.length}</strong> ${rijen.length === 1 ? 'persoon' : 'mensen'} gevonden${query.q ? ` voor “${escapeHtml(query.q)}”` : ''}</p>
-    <a class="knop secundair" href="/dashboard.html">Naar mijn chats</a>
+    <p class="teller-tekst"><strong>${rijen.length}</strong> ${rijen.length === 1 ? 'persoon' : 'mensen'} gevonden${query.q ? ` voor ${escapeHtml(query.q)}` : ''}</p>
+    <a class="knop secundair" href="/dashboard.html">Naar chat</a>
   </div>
-  ${renderFilterForm({ actie: '/mensen', query, sortOpties, standaardSort: 'username', placeholder: 'zoek op gebruikersnaam…', extraVeldenHtml: vakjesHtml })}
-  ${renderTabel(['Gebruiker', 'Rol', 'In aantal teams', 'Lid sinds', 'Chat'], rijen, 'mensen-tabel')}`;
+  ${renderFilterForm({ actie: '/mensen', query, sortOpties, standaardSort: 'username', placeholder: 'gebruikersnaam', extraVeldenHtml: vakjesHtml })}
+  ${renderTabel(['Gebruiker', 'Rol', 'Teams', 'Lid sinds', 'Chat'], rijen, 'mensen-tabel')}`;
     renderPagina({
       titel: 'Mensen',
-      subtitel: 'Zoek iemand op de server en start direct een privéchat of voeg iemand toe als vriend via de chat.',
+      subtitel: 'Zoek iemand en start direct een privéchat.',
       actief: 'mensen',
       bodyClass: 'page-mensen',
       inhoud,
@@ -655,7 +648,7 @@ function register(app, pool) {
     }, res);
   }));
 
-  // 3) Teamleden-pagina: team_members gekoppeld aan users en teams, met sorteren, zoeken en team-selectie pull-down
+  // teamleden
   app.get(['/leden', '/leden.html'], paginaGate, wrap(async (req, res) => {
     const sortOpties = {
       team: { label: 'teamnaam', sql: 'LOWER(t.name)' },
@@ -702,7 +695,7 @@ function register(app, pool) {
       .join('\n        ');
 
     const extraVeldenHtml = `<div class="filter-vakjes team-selectie-rij" role="group" aria-label="Kies een team">
-      <label class="team-keuze-label" for="teamfilter">Kies team:</label>
+      <label class="team-keuze-label" for="teamfilter">team</label>
       <select id="teamfilter" name="team_id" data-autosubmit>
         ${teamOpties}
       </select>
@@ -718,13 +711,13 @@ function register(app, pool) {
     const inhoud = `
   <div class="actie-balk">
     <p class="teller-tekst"><strong>${rijen.length}</strong> ${rijen.length === 1 ? 'lidmaatschap' : 'lidmaatschappen'} gevonden</p>
-    <a class="knop" href="/teams/nieuw">+ Nieuw team maken</a>
+    <a class="knop" href="/teams/nieuw">Nieuw team</a>
   </div>
-  ${renderFilterForm({ actie: '/leden', query, sortOpties, standaardSort: 'team', placeholder: 'zoek op teamlid of team…', extraVeldenHtml })}
-  ${renderTabel(['Teamled', 'Team', 'Rol in team', 'Chat'], rijen, 'leden-tabel')}`;
+  ${renderFilterForm({ actie: '/leden', query, sortOpties, standaardSort: 'team', placeholder: 'gebruiker of team', extraVeldenHtml })}
+  ${renderTabel(['Gebruiker', 'Team', 'Rol', 'Chat'], rijen, 'leden-tabel')}`;
     renderPagina({
       titel: 'Teamleden',
-      subtitel: 'Zie wie in welk team zit en wie eigenaar is. Gebruik het keuzemenu om één team te filteren.',
+      subtitel: 'Wie zit in welk team? Kies een team om te filteren.',
       actief: 'leden',
       bodyClass: 'page-leden',
       inhoud,
@@ -732,13 +725,12 @@ function register(app, pool) {
     }, res);
   }));
 
-  // 4) Nieuw team aanmaken (vergelijkbaar met "video uploaden" op youtube: een echte actie in de app)
-  //    3 velden in het formulier -> 3 verschillende kolommen in teams: name, description, privacy
+  // nieuw team aanmaken
   app.get(['/teams/nieuw', '/teams/nieuw.html'], paginaGate, wrap(async (req, res) => {
     const inhoud = await renderNieuwTeamInhoud(pool, req.user);
     renderPagina({
       titel: 'Nieuw team aanmaken',
-      subtitel: 'Start een nieuwe groep voor je project, klas of vrienden.',
+      subtitel: 'Maak een groep voor je project, klas of vrienden.',
       actief: 'nieuw-team',
       bodyClass: 'page-nieuw-team',
       inhoud,
@@ -780,7 +772,7 @@ function register(app, pool) {
       const inhoud = await renderNieuwTeamInhoud(pool, req.user, { waarden: ruweWaarden, fouten });
       renderPagina({
         titel: 'Nieuw team aanmaken',
-        subtitel: 'Start een nieuwe groep voor je project, klas of vrienden.',
+        subtitel: 'Maak een groep voor je project, klas of vrienden.',
         actief: 'nieuw-team',
         bodyClass: 'page-nieuw-team',
         inhoud,
@@ -789,30 +781,30 @@ function register(app, pool) {
       }, res);
     };
 
-    // 1) honeypot: bots vullen het onzichtbare veld in, mensen niet -> geen db-write
+    // bots vullen het onzichtbare veld in
     if (eenString(body.website).trim() !== '') {
       return res.redirect(303, '/teams');
     }
 
-    // 2) rate limit per ingelogde gebruiker (niet te omzeilen via spoofed ip-headers)
+    // limiet per gebruiker
     const limiet = controleerRateLimit('user:' + req.user.id);
     if (!limiet.ok) return toonFormulierFout([limiet.fout], limiet.code);
 
-    // 3) ondertekend tijdstip-token: minimaal 3 sec invultijd, max 2 uur geldig
+    // ondertekend token: minstens 3 seconden invultijd
     const tokenCheck = controleerFormToken(body.form_token);
     if (!tokenCheck.ok) return toonFormulierFout([tokenCheck.fout], 400);
 
-    // 4) server-side validatie van alle 3 velden
+    // velden controleren
     const { fouten, waarden } = valideerTeamInvoer(body);
     if (fouten.length > 0) return toonFormulierFout(fouten, 400);
 
-    // 5) dubbele teamnamen voorkomen (case-insensitive)
+    // geen dubbele teamnamen
     const dubbel = await voerUit(pool, 'SELECT id FROM teams WHERE LOWER(name) = LOWER($1) LIMIT 1', [waarden.name]);
     if (dubbel.rows.length > 0) {
-      return toonFormulierFout([`Er bestaat al een team met de naam “${waarden.name}”. Kies een andere naam.`], 409);
+      return toonFormulierFout([`Er bestaat al een team met de naam "${waarden.name}". Kies een andere naam.`], 409);
     }
 
-    // 6) alles in één transactie wegschrijven met prepared statements
+    // team en lidmaatschap in één transactie
     let client;
     let nieuwId = null;
     try {
@@ -836,11 +828,11 @@ function register(app, pool) {
       if (client) client.release();
     }
 
-    // 7) Post/Redirect/Get: herladen van de pagina verstuurt het formulier niet opnieuw
+    // herladen verstuurt het formulier niet opnieuw
     res.redirect(303, '/teams?nieuw_team=' + encodeURIComponent(nieuwId));
   }));
 
-  // centrale foutafhandeling voor databasefouten (ook als de sessie-lookup in de database faalt)
+  // databasefouten afvangen
   app.use((err, req, res, next) => {
     if (err?.type === 'entity.too.large' || err?.type === 'encoding.unsupported' || err?.status === 415) {
       return next(err);
