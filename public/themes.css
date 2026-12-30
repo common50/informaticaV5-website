@@ -313,6 +313,32 @@ html[data-theme="cb-dark"] {
   --login-btn-text: #0a1a26;
 }
 
+html[data-theme="cb-tritan-dark"] {
+  --bg: #141016;
+  --rail: #E0668A;
+  --rail-active: #B84568;
+  --sidebar: #1c1620;
+  --border: #5a4d60;
+  --card: #201824;
+  --text: #f7eef6;
+  --muted: #bfa9c0;
+  --hover: #33283a;
+  --received: #3a2c42;
+  --input-bg: #292030;
+  --danger: #FF6B9A;
+  --ok: #56D6C8;
+  --warn: #D9A3FF;
+  --on-accent: #1a0c14;
+  --on-danger: #1a0c14;
+  --on-warn: #1a0c14;
+  --link: #FF9EBB;
+  --error: #FF8FB3;
+  --login-card: #201824;
+  --login-border: #5a4d60;
+  --login-btn: #E0668A;
+  --login-btn-text: #1a0c14;
+}
+
 html[data-theme="cb-mono"] {
   --bg: #f7f7f7;
   --rail: #111111;
@@ -337,6 +363,32 @@ html[data-theme="cb-mono"] {
   --login-border: #555555;
   --login-btn: #111111;
   --login-btn-text: #ffffff;
+}
+
+html[data-theme="cb-mono-dark"] {
+  --bg: #000000;
+  --rail: #f0f0f0;
+  --rail-active: #bdbdbd;
+  --sidebar: #0a0a0a;
+  --border: #d0d0d0;
+  --card: #0d0d0d;
+  --text: #ffffff;
+  --muted: #c8c8c8;
+  --hover: #262626;
+  --received: #1a1a1a;
+  --input-bg: #000000;
+  --danger: #ffffff;
+  --ok: #e0e0e0;
+  --warn: #b0b0b0;
+  --on-accent: #000000;
+  --on-danger: #000000;
+  --on-warn: #000000;
+  --link: #ffffff;
+  --error: #ffffff;
+  --login-card: #0d0d0d;
+  --login-border: #d0d0d0;
+  --login-btn: #f0f0f0;
+  --login-btn-text: #000000;
 }
 
 /* kleurenblind-thema's: niet alleen op kleur vertrouwen */
@@ -368,6 +420,22 @@ html[data-theme="cb-mono"] .pill.danger {
 }
 html[data-theme="cb-mono"] .message.received { box-shadow: inset 0 0 0 1px #888888; }
 html[data-theme="cb-mono"] a { text-decoration: underline; }
+
+html[data-theme="cb-mono-dark"] .btn-sm.danger {
+  background: #000000;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  font-weight: 700;
+}
+html[data-theme="cb-mono-dark"] .pill.rail { background: #f0f0f0; color: #000000; }
+html[data-theme="cb-mono-dark"] .pill.warn { background: #666666; color: #ffffff; }
+html[data-theme="cb-mono-dark"] .pill.danger {
+  background: #000000;
+  color: #ffffff;
+  box-shadow: inset 0 0 0 2px #ffffff;
+}
+html[data-theme="cb-mono-dark"] .message.received { box-shadow: inset 0 0 0 1px #a0a0a0; }
+html[data-theme="cb-mono-dark"] a { text-decoration: underline; }
 
 /* donker hoog contrast: harde randen op zwart, gele focusring */
 html[data-theme="hc-dark"] .btn-sm { border: 1px solid #ffffff; }

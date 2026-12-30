@@ -11,7 +11,9 @@ const THEMES = [
   { id: 'cb-rg', name: 'rood-groen blind (blauw/oranje)', group: 'kleurenblind licht' },
   { id: 'cb-tritan', name: 'blauw-geel blind (teal/rood)', group: 'kleurenblind licht' },
   { id: 'cb-mono', name: 'hoog contrast grijstinten (zonder kleur)', group: 'kleurenblind licht' },
-  { id: 'cb-dark', name: 'blauw/oranje (Okabe-Ito)', group: 'kleurenblind donker' }
+  { id: 'cb-dark', name: 'blauw/oranje (Okabe-Ito)', group: 'kleurenblind donker' },
+  { id: 'cb-tritan-dark', name: 'blauw-geel blind donker (roze/teal)', group: 'kleurenblind donker' },
+  { id: 'cb-mono-dark', name: 'grijstinten donker (zonder kleur)', group: 'kleurenblind donker' }
 ];
 
 function isValidTheme(id) {
