@@ -109,28 +109,6 @@ body {
 .team-header {
   border-top: 1px solid var(--border);
 }
-.team-form {
-  display: flex;
-  gap: 6px;
-  margin-top: 8px;
-}
-.team-form input {
-  flex: 1;
-  min-width: 0;
-  padding: 6px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: var(--input-bg);
-  color: var(--text);
-}
-.team-form button {
-  padding: 6px 10px;
-  background: var(--rail);
-  color: var(--on-accent);
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-}
 
 .chat-view {
   display: flex;

@@ -116,7 +116,7 @@ function renderPagina({ titel, subtitel = '', actief = '', bodyClass = '', inhou
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${escapeHtml(titel)} – meowmeowmeo</title>
+  <title>${escapeHtml(titel)} – overzicht</title>
   <link rel="stylesheet" href="/meow.css">
   <link rel="stylesheet" href="/themes.css">
   <link rel="stylesheet" href="/overzicht.css">
@@ -128,7 +128,7 @@ function renderPagina({ titel, subtitel = '', actief = '', bodyClass = '', inhou
     ${renderRail(actief)}
     <div class="overzicht-hoofd">
       <header class="bovenbalk">
-        <a class="merk-link" href="/dashboard.html"><img class="merk-icon" src="/img/menu-overzicht.svg" alt="Icoon meowmeowmeo overzicht" width="20" height="20">meowmeowmeo</a>
+        <a class="merk-link" href="/dashboard.html"><img class="merk-icon" src="/img/menu-overzicht.svg" alt="Icoon overzicht" width="20" height="20">Overzicht</a>
         <div class="bovenbalk-rechts">
           <span class="ingelogd-als">ingelogd als <strong class="ingelogd-naam">${naam}</strong></span>
           <a class="leesweergave-knop" style="font-weight: 700;" href="${leesHref}">${leesAan ? 'Leesweergave uit' : 'Leesweergave'}</a>

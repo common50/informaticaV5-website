@@ -475,28 +475,6 @@ async function openVanuitUrl() {
   }
 }
 
-document.getElementById('teamForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const input = document.getElementById('teamName');
-  const name = input.value.trim();
-  if (!name) return;
-  const res = await api('/api/teams', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name })
-  });
-  if (!res) return;
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    alert(body.error ?? 'team maken mislukt');
-    return;
-  }
-  input.value = '';
-  await refreshEverything();
-  openTeam(body.team.id, body.team.name);
-});
-
-
 function wrapMessage(value) {
   return value
     .split('\n')
