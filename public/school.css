@@ -1,0 +1,178 @@
+:root {
+  --s-bg: #f4f6fa;
+  --s-kaart: #ffffff;
+  --s-tekst: #1c2433;
+  --s-gedempt: #526071;
+  --s-rand: #d5dce6;
+  --s-primair: #3b4cc0;
+  --s-primair-donker: #2c3a99;
+  --s-kop-rij: #eef1f7;
+  --s-hover: #f6f8fc;
+}
+
+* { box-sizing: border-box; }
+
+body.school-pagina {
+  margin: 0;
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: var(--s-bg);
+  color: var(--s-tekst);
+  line-height: 1.5;
+}
+
+a { color: var(--s-primair); }
+a:hover { color: var(--s-primair-donker); }
+h1, h2, h3 { line-height: 1.25; }
+img { max-width: 100%; }
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  background: var(--s-primair);
+  color: #ffffff;
+  padding: 8px 14px;
+  z-index: 20;
+}
+.skip-link:focus { left: 8px; top: 8px; }
+
+.site-header {
+  background: var(--s-kaart);
+  border-bottom: 2px solid var(--s-rand);
+  padding: 20px 24px 0 24px;
+}
+.site-header h1 { margin: 0 0 4px 0; font-size: 1.6rem; }
+.ondertitel { margin: 0 0 14px 0; color: var(--s-gedempt); }
+
+.hoofdmenu { margin-top: 8px; }
+.menu-lijst {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.menu-item { display: flex; align-items: center; }
+.menu-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  text-decoration: none;
+  color: var(--s-tekst);
+  border-bottom: 3px solid transparent;
+  font-weight: 600;
+}
+.menu-link:hover { background: var(--s-hover); border-bottom-color: var(--s-rand); }
+.menu-link.actief { color: var(--s-primair); border-bottom-color: var(--s-primair); }
+
+.container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.kaart, .intro-blok, .filter-form {
+  background: var(--s-kaart);
+  border: 1px solid var(--s-rand);
+  border-radius: 8px;
+  padding: 18px 20px;
+  margin-bottom: 20px;
+}
+.pagina-kop h2 { margin-top: 0; margin-bottom: 6px; }
+.pagina-kop p { margin: 0 0 16px 0; color: var(--s-gedempt); }
+
+.kaarten-rij {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.stat-kaart {
+  display: flex;
+  flex-direction: column;
+  background: var(--s-kaart);
+  border: 1px solid var(--s-rand);
+  border-radius: 8px;
+  padding: 22px;
+  text-decoration: none;
+}
+.stat-kaart:hover { border-color: var(--s-primair); }
+.stat-getal { font-size: 2.4rem; font-weight: 700; color: var(--s-primair); }
+.stat-label { color: var(--s-gedempt); }
+
+.filter-form { padding: 14px 16px; }
+.filter-rij {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.filter-rij label { font-weight: 600; font-size: 0.92rem; }
+
+input[type="search"], input[type="text"], input[type="email"], select, textarea {
+  padding: 8px 10px;
+  border: 1px solid var(--s-rand);
+  border-radius: 6px;
+  font: inherit;
+  background: #ffffff;
+  color: var(--s-tekst);
+}
+
+.knop {
+  display: inline-block;
+  padding: 8px 14px;
+  background: var(--s-primair);
+  color: #ffffff;
+  border: 1px solid var(--s-primair);
+  border-radius: 6px;
+  text-decoration: none;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.knop:hover { background: var(--s-primair-donker); color: #ffffff; }
+.knop.secundair {
+  background: #ffffff;
+  color: var(--s-primair);
+}
+.knop.secundair:hover { background: var(--s-hover); }
+
+.tabel-wrapper {
+  overflow-x: auto;
+  background: var(--s-kaart);
+  border: 1px solid var(--s-rand);
+  border-radius: 8px;
+}
+.data-tabel {
+  width: 100%;
+  border-collapse: collapse;
+}
+.data-tabel th, .data-tabel td {
+  text-align: left;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--s-rand);
+}
+.data-tabel th {
+  background: var(--s-kop-rij);
+  font-weight: 700;
+}
+.data-tabel tbody tr:hover { background: var(--s-hover); }
+.data-tabel td.leeg { text-align: center; color: var(--s-gedempt); padding: 24px; }
+
+.fout-kaart { border-color: #d64545; }
+.fout-detail { font-family: monospace; font-size: 0.9rem; color: #8f1d1d; word-break: break-word; }
+
+.site-footer {
+  border-top: 1px solid var(--s-rand);
+  background: var(--s-kaart);
+  padding: 14px 24px;
+  text-align: center;
+  color: var(--s-gedempt);
+  font-size: 0.9rem;
+}
+
+:focus-visible {
+  outline: 3px solid var(--s-primair);
+  outline-offset: 2px;
+}

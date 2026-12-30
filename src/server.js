@@ -1434,6 +1434,8 @@ async function ensureAdmin() {
   }
 }
 
+require('./blokken').register(app, pool);
+
 app.use((err, req, res, next) => {
   if (err?.type === 'entity.too.large') {
     return res.status(413).json({ error: 'afbeelding is te groot (max 5MB)' });
