@@ -83,7 +83,16 @@ function renderKruimels(huidigLabel) {
   return `<nav class="kruimels" aria-label="Kruimelpad"><a href="/school">Overzicht</a> <span aria-hidden="true">›</span> <span>${escapeHtml(huidigLabel)}</span></nav>`;
 }
 
+function isLeesweergaveAan(headers) {
+  return /(?:^|;\s*)leesweergave=1(?:;|$)/.test(headers?.cookie || '');
+}
+
 function renderPagina({ titel, actief, actiefUrl = '', bodyClass, inhoud, statusCode = 200 }, res) {
+  const leesAan = isLeesweergaveAan(res.req?.headers);
+  const huidigeUrl = res.req?.originalUrl || actiefUrl || '/school';
+  const veiligeUrl = huidigeUrl.startsWith('/') && !huidigeUrl.startsWith('//') ? huidigeUrl : '/school';
+  const leesHref = `/leesweergave?aan=${leesAan ? '0' : '1'}&terug=${encodeURIComponent(veiligeUrl)}`.replace(/&/g, '&amp;');
+  const leesKlasse = leesAan ? ' leesweergave' : '';
   const html = `<!doctype html>
 <html lang="nl">
 <head>
@@ -92,11 +101,16 @@ function renderPagina({ titel, actief, actiefUrl = '', bodyClass, inhoud, status
   <title>${escapeHtml(titel)} – school overzicht</title>
   <link rel="stylesheet" href="/school.css">
 </head>
-<body class="school-pagina ${escapeHtml(bodyClass)}">
+<body class="school-pagina ${escapeHtml(bodyClass)}${leesKlasse}">
   <a class="skip-link" href="#inhoud">Spring naar inhoud</a>
   <header class="site-header">
-    <h1>School database overzicht</h1>
-    <p class="ondertitel">Live gegevens uit PostgreSQL via Node.js (centraal via blokken.js)</p>
+    <div class="kop-balk">
+      <div>
+        <h1 style="color: #2c3a99; letter-spacing: 0.3px;">School database overzicht</h1>
+        <p class="ondertitel" style="font-style: italic;">Live gegevens uit PostgreSQL via Node.js (centraal via blokken.js)</p>
+      </div>
+      <a class="leesweergave-knop" style="font-weight: 700;" href="${leesHref}">${leesAan ? 'Leesweergave uitzetten' : 'Leesweergave aanzetten'}</a>
+    </div>
     ${renderMenu(actief, actiefUrl)}
   </header>
   <main id="inhoud" class="container">
@@ -384,6 +398,17 @@ function register(app, pool) {
   app.get('/src/blokken.js', directeToegang);
   app.use('/src', (req, res) => directeToegang(req, res));
 
+  // schakelaar voor leesweergave (toegankelijkheid): zet een cookie en stuurt terug naar dezelfde pagina
+  app.get('/leesweergave', (req, res) => {
+    const aan = eenString(req.query.aan, '1') !== '0';
+    const terugRaw = eenString(req.query.terug, '/school');
+    const basis = terugRaw.split('?')[0];
+    const toegestaan = ['/school', '/school.html', '/gebruikers', '/gebruikers.html', '/teams', '/teams.html', '/leden', '/leden.html', '/toevoegen', '/toevoegen.html'];
+    const terug = toegestaan.includes(basis) ? terugRaw.replace(/[\r\n]/g, '') : '/school';
+    res.setHeader('Set-Cookie', `leesweergave=${aan ? '1' : '0'}; Path=/; Max-Age=31536000; SameSite=Lax`);
+    res.redirect(303, terug);
+  });
+
   const wrap = (fn) => async (req, res, next) => {
     try {
       await fn(req, res);
@@ -404,7 +429,7 @@ function register(app, pool) {
     }
   };
 
-  app.get('/school', wrap(async (req, res) => {
+  app.get(['/school', '/school.html'], wrap(async (req, res) => {
     const result = await voerUit(pool, `SELECT
       (SELECT COUNT(*)::int FROM users) AS aantal_gebruikers,
       (SELECT COUNT(*)::int FROM teams) AS aantal_teams,
@@ -427,7 +452,7 @@ function register(app, pool) {
   }));
 
   // pagina 1: tabel users, met pull-down sorteren, zoeken en 3 werkende checkboxes
-  app.get('/gebruikers', wrap(async (req, res) => {
+  app.get(['/gebruikers', '/gebruikers.html'], wrap(async (req, res) => {
     const sortOpties = {
       username: { label: 'gebruikersnaam', sql: 'LOWER(u.username)' },
       coins: { label: 'poespunten', sql: 'u.coins' },
@@ -497,7 +522,7 @@ function register(app, pool) {
   }));
 
   // pagina 2: tabel teams, met pull-down sorteren, zoeken en 3 werkende checkboxes
-  app.get('/teams', wrap(async (req, res) => {
+  app.get(['/teams', '/teams.html'], wrap(async (req, res) => {
     const sortOpties = {
       name: { label: 'teamnaam', sql: 'LOWER(t.name)' },
       leden: { label: 'aantal leden', sql: 'aantal_leden' },
@@ -567,7 +592,7 @@ function register(app, pool) {
   }));
 
   // pagina 3: tabel team_members (gekoppeld met users en teams), ook met sorteren en zoeken
-  app.get('/leden', wrap(async (req, res) => {
+  app.get(['/leden', '/leden.html'], wrap(async (req, res) => {
     const sortOpties = {
       gebruiker: { label: 'gebruikersnaam', sql: 'LOWER(u.username)' },
       team: { label: 'teamnaam', sql: 'LOWER(t.name)' },
@@ -612,7 +637,7 @@ function register(app, pool) {
   }));
 
   // pagina 4 (B3): formulier om gegevens toe te voegen met validatie en spam-beveiliging
-  app.get('/toevoegen', wrap(async (req, res) => {
+  app.get(['/toevoegen', '/toevoegen.html'], wrap(async (req, res) => {
     const inhoud = await renderToevoegenInhoud(pool, { gelukt: eenString(req.query.toegevoegd) === '1' });
     renderPagina({ titel: 'Toevoegen', actief: 'toevoegen', actiefUrl: req.originalUrl, bodyClass: 'page-toevoegen', inhoud }, res);
   }));
