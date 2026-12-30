@@ -55,6 +55,7 @@ async function boot() {
   document.getElementById('btnAdmin').classList.toggle('hidden', !me.is_admin);
   applyProfessionalMode(professionalMode);
   showView('chats');
+  await openVanuitUrl();
   resizeMessageBox();
   setInterval(refreshAll, 3000);
 }
@@ -345,7 +346,7 @@ async function renderChatLists(stroopwafels, teams) {
   await loadFriends();
   if (!stroopwafels) stroopwafels = await fetchDms();
 
-  const sig = teams.map((t) => `${t.id}:${t.joined}`).join(',') + '|' +
+  const sig = teams.map((t) => `${t.id}:${t.joined}:${t.privacy || 'open'}`).join(',') + '|' +
     (stroopwafels.length ? `${stroopwafels.length}:${stroopwafels[stroopwafels.length - 1].id}` : '0');
   const q = chatSearch.value.trim().toLowerCase();
   if (sig === chatSig && q === lastChatSearch) return;
@@ -373,7 +374,13 @@ async function renderChatLists(stroopwafels, teams) {
   teamList.innerHTML = '';
   for (const t of teams) {
     if (q && !t.name.toLowerCase().includes(q)) continue;
-    teamList.appendChild(row(`# ${t.name}`, t.joined ? () => openTeam(t.id, t.name) : () => joinTeam(t)));
+    const label = `${t.privacy === 'besloten' ? '🔒 ' : ''}# ${t.name}`;
+    const onClick = t.joined
+      ? () => openTeam(t.id, t.name)
+      : t.privacy === 'besloten'
+        ? () => openDm(t.owner_id, t.owner_username || 'eigenaar')
+        : () => joinTeam(t);
+    teamList.appendChild(row(label, onClick));
   }
   if (teamList.children.length === 0) {
     teamList.appendChild(emptyRow(q ? 'geen teams 😿' : 'maar geen enkel team 😿'));
@@ -420,9 +427,52 @@ function openWatch(a, b, name) {
 }
 
 async function joinTeam(t) {
-  await api(`/api/teams/${t.id}/join`, { method: 'POST' });
+  const res = await api(`/api/teams/${t.id}/join`, { method: 'POST' });
+  if (!res) return;
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    if (t.privacy === 'besloten' && t.owner_id && t.owner_id !== me.id) {
+      openDm(t.owner_id, t.owner_username || 'eigenaar');
+      return;
+    }
+    alert(body.error ?? 'kan niet aan dit team meedoen');
+    return;
+  }
   await refreshEverything();
   openTeam(t.id, t.name);
+}
+
+async function openVanuitUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const dmRaw = params.get('dm');
+  const teamRaw = params.get('team');
+  if (!dmRaw && !teamRaw) return;
+  try {
+    if (dmRaw) {
+      const dmId = Number.parseInt(dmRaw, 10);
+      const naam = String(params.get('naam') || '').trim().slice(0, 50);
+      if (Number.isInteger(dmId) && dmId > 0 && dmId !== me.id && naam) {
+        showView('chats');
+        openDm(dmId, naam);
+      }
+      return;
+    }
+    const teamId = Number.parseInt(teamRaw, 10);
+    if (Number.isInteger(teamId) && teamId > 0) {
+      showView('chats');
+      const teams = await fetchTeams();
+      const t = teams.find((x) => Number(x.id) === teamId);
+      if (t) {
+        if (t.joined) openTeam(t.id, t.name);
+        else if (t.privacy === 'besloten') openDm(t.owner_id, t.owner_username || 'eigenaar');
+        else await joinTeam(t);
+      }
+    }
+  } finally {
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState({}, '', '/dashboard.html');
+    }
+  }
 }
 
 document.getElementById('teamForm').addEventListener('submit', async (e) => {

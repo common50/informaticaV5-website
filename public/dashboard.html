@@ -11,6 +11,7 @@
         <nav class="icon-rail">
             <button class="rail-icon active" id="btnChats">💬</button> <!-- emojis zijn hier echt wel handig -->
             <button class="rail-icon" id="btnPeople">👥</button>
+            <a class="rail-icon rail-link" href="/teams" title="teams overzicht" aria-label="teams overzicht">🏢</a>
             <button class="rail-icon" id="btnShop">🛍️</button>
             <button class="rail-icon hidden" id="btnAdmin">🛡️</button>
             <button class="rail-icon" id="btnSettings">⚙️</button>
@@ -32,6 +33,7 @@
                         <input type="text" id="teamName" placeholder="nieuw team" maxlength="100" autocomplete="off">
                         <button type="submit">maak</button>
                     </form>
+                    <p class="sidebar-link-rij"><a href="/teams">alle teams</a> · <a href="/teams/nieuw">+ team</a></p>
                 </div>
                 <ul class="chat-list" id="teamList"></ul>
             </div>
@@ -42,6 +44,7 @@
                     <div class="dezoekhoek">
                         <input type="text" id="peopleSearch" placeholder="zoek iem" autocomplete="off">
                     </div>
+                    <p class="sidebar-link-rij"><a href="/mensen">alle mensen bekijken →</a></p>
                 </div>
                 <div class="chat-list" id="peopleList"></div>
             </div>

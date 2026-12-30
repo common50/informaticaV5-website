@@ -447,7 +447,7 @@ app.delete('/api/friends', requireAuth, async (req, res) => {
 app.get('/api/teams', requireAuth, async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT t.id, t.name, t.owner_id, u.username AS owner_username,
+      `SELECT t.id, t.name, t.description, t.privacy, t.owner_id, u.username AS owner_username,
               EXISTS (SELECT 1 FROM team_members m WHERE m.team_id = t.id AND m.user_id = $1) AS joined,
               (SELECT COUNT(*)::int FROM team_members m WHERE m.team_id = t.id) AS member_count
        FROM teams t JOIN users u ON u.id = t.owner_id
@@ -463,16 +463,21 @@ app.get('/api/teams', requireAuth, async (req, res) => {
 
 app.post('/api/teams', requireAuth, async (req, res) => {
   try {
-    const name = String(req.body.name ?? '').trim();
+    const name = String(req.body?.name ?? '').trim();
+    const description = String(req.body?.description ?? '').trim().replace(/\r\n/g, '\n');
+    const privacy = req.body?.privacy === 'besloten' ? 'besloten' : 'open';
     if (!name) return res.status(400).json({ error: 'heet wat dan' });
     if (name.length > 100) return res.status(400).json({ error: 'die naam is wel heel lang' });
+    if (description.length > 280 || /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(description)) {
+      return res.status(400).json({ error: 'beschrijving is te lang of heeft ongeldige tekens (max 280 tekens)' });
+    }
 
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
       const team = await client.query(
-        'INSERT INTO teams (name, owner_id) VALUES ($1, $2) RETURNING id, name, owner_id',
-        [name, req.user.id]
+        'INSERT INTO teams (name, description, privacy, owner_id) VALUES ($1, $2, $3, $4) RETURNING id, name, owner_id, description, privacy',
+        [name, description, privacy, req.user.id]
       );
       await client.query('INSERT INTO team_members (team_id, user_id) VALUES ($1, $2)', [team.rows[0].id, req.user.id]);
       await client.query('COMMIT');
@@ -491,9 +496,19 @@ app.post('/api/teams', requireAuth, async (req, res) => {
 
 app.post('/api/teams/:id/join', requireAuth, async (req, res) => {
   try {
+    const teamId = Number.parseInt(req.params.id, 10);
+    if (!Number.isInteger(teamId) || teamId <= 0) return res.status(400).json({ error: 'ongeldig teamnummer' });
+    const t = await pool.query('SELECT privacy, owner_id FROM teams WHERE id = $1', [teamId]);
+    if (t.rows.length === 0) return res.status(404).json({ error: 'team bestaat niet' });
+    if (t.rows[0].privacy === 'besloten' && Number(t.rows[0].owner_id) !== Number(req.user.id)) {
+      const lid = await pool.query('SELECT 1 FROM team_members WHERE team_id = $1 AND user_id = $2', [teamId, req.user.id]);
+      if (lid.rows.length === 0) {
+        return res.status(403).json({ error: 'dit team is besloten; vraag de eigenaar om toegang' });
+      }
+    }
     await pool.query(
       'INSERT INTO team_members (team_id, user_id) VALUES ($1, $2) ON CONFLICT (team_id, user_id) DO NOTHING',
-      [req.params.id, req.user.id]
+      [teamId, req.user.id]
     );
     res.json({ ok: true });
   } catch (err) {
@@ -1498,8 +1513,18 @@ async function ensureSiteSettings() {
   console.log(`professionele modus staat ${professionalMode ? 'aan' : 'uit'}`);
 }
 
+async function ensureTeamDetails() {
+  await pool.query(`ALTER TABLE teams ADD COLUMN IF NOT EXISTS description VARCHAR(280) NOT NULL DEFAULT ''`);
+  await pool.query(`ALTER TABLE teams ADD COLUMN IF NOT EXISTS privacy VARCHAR(20) NOT NULL DEFAULT 'open'`);
+}
+
 app.listen(PORT, async () => {
   console.log(`server runt nu (hopelijk) op http://localhost:${PORT}`);
+  try {
+    await ensureTeamDetails();
+  } catch (err) {
+    console.error('kon teamkolommen niet controleren:', err.message);
+  }
   try {
     await ensureAdmin();
   } catch (err) {

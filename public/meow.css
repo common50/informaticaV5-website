@@ -51,6 +51,18 @@ body {
   border-radius: 4px;
 }
 .rail-icon.active { background: var(--rail-active); }
+.icon-rail a.rail-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  text-decoration: none;
+}
+.sidebar-link-rij { font-size: 0.8em; padding-top: 6px; color: var(--muted); }
+.sidebar-link-rij a { color: var(--link); text-decoration: none; }
+.sidebar-link-rij a:hover { text-decoration: underline; }
 
 .sidebar {
   background: var(--sidebar);

@@ -6,9 +6,8 @@
 -- trwns ik doe de code in het engels want alle documentatie is in het engels
 
 -- dit bestand is de complete stand voor een NIEUWE database
--- voor een bestaande database draai je migrations/002_chats.sql,
--- migrations/003_hammers_shop.sql, migrations/004_cosmetics.sql,
--- migrations/005_images.sql en migrations/006_site_settings.sql
+-- voor een bestaande database draai je alle bestanden in migrations/
+-- in alfabetische volgorde (die zijn idempotent, net als in deploy.sh)
 
 -- test acc en ww:
 -- mittens: iLoveF1sh!
@@ -39,10 +38,14 @@ CREATE TABLE messages (
 CREATE TABLE teams (
     id SERIAL PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
+    description VARCHAR(280) NOT NULL DEFAULT '',
+    privacy VARCHAR(20) NOT NULL DEFAULT 'open' CONSTRAINT teams_privacy_check CHECK (privacy IN ('open', 'besloten')),
     created_at TIMESTAMP DEFAULT NOW(),
     owner_id INT NOT NULL,
     FOREIGN KEY (owner_id) REFERENCES users(id)
 );
+
+CREATE INDEX teams_name_lower_idx ON teams (LOWER(name));
 
 -- team member mensen
 CREATE TABLE team_members (
@@ -231,15 +234,3 @@ CREATE TABLE site_settings (
 
 INSERT INTO site_settings (key, value) VALUES ('professional_mode', 'false')
 ON CONFLICT (key) DO NOTHING;
-
--- school-opdracht B3: invoerformulier met validatie en spam-beveiliging (/toevoegen)
-CREATE TABLE IF NOT EXISTS suggestions (
-    id SERIAL PRIMARY KEY,
-    naam VARCHAR(50) NOT NULL,
-    categorie VARCHAR(30) NOT NULL,
-    titel VARCHAR(100) NOT NULL,
-    bericht VARCHAR(1000) NOT NULL,
-    created_at TIMESTAMP DEFAULT NOW()
-);
-
-CREATE INDEX IF NOT EXISTS suggestions_created_at_idx ON suggestions (created_at DESC);
