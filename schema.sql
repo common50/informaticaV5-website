@@ -231,3 +231,15 @@ CREATE TABLE site_settings (
 
 INSERT INTO site_settings (key, value) VALUES ('professional_mode', 'false')
 ON CONFLICT (key) DO NOTHING;
+
+-- school-opdracht B3: invoerformulier met validatie en spam-beveiliging (/toevoegen)
+CREATE TABLE IF NOT EXISTS suggestions (
+    id SERIAL PRIMARY KEY,
+    naam VARCHAR(50) NOT NULL,
+    categorie VARCHAR(30) NOT NULL,
+    titel VARCHAR(100) NOT NULL,
+    bericht VARCHAR(1000) NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS suggestions_created_at_idx ON suggestions (created_at DESC);
