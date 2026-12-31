@@ -26,6 +26,7 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_IMAGES_PER_MESSAGE = 4;
 const MAX_IMAGE_BYTES_PER_USER = 50 * 1024 * 1024;
 const MAX_IMAGES_PER_USER = 200;
+const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 
 const IMAGE_TYPES = {
   'image/png': { ext: 'png', magic: [[0x89, 0x50, 0x4e, 0x47]] },
@@ -100,6 +101,7 @@ app.use(async (req, res, next) => {
   try {
     const result = await pool.query(
       `SELECT u.id, u.username, u.email, u.is_admin, u.coins,
+              u.avatar_image_id IS NOT NULL AS heeft_foto,
               EXISTS (SELECT 1 FROM bans b WHERE b.user_id = u.id) AS is_banned,
               COALESCE((SELECT json_object_agg(c.slot, c.item_key)
                         FROM user_cosmetics c
@@ -117,6 +119,7 @@ app.use(async (req, res, next) => {
         is_admin: u.is_admin,
         coins: Number(u.coins),
         is_banned: u.is_banned,
+        heeft_foto: u.heeft_foto,
         cosmetics: describeEquipped(u.equipped_keys)
       };
     }
@@ -250,7 +253,8 @@ app.get('/api/personal-messages', requireAuth, async (req, res) => {
   const result = await pool.query(
     `SELECT pm.*,
        CASE WHEN pm.sender_id = $1 THEN recipient.username ELSE sender.username END AS other_username,
-       CASE WHEN pm.sender_id = $1 THEN pm.recipient_id ELSE pm.sender_id END AS other_id
+       CASE WHEN pm.sender_id = $1 THEN pm.recipient_id ELSE pm.sender_id END AS other_id,
+       CASE WHEN pm.sender_id = $1 THEN recipient.avatar_image_id IS NOT NULL ELSE sender.avatar_image_id IS NOT NULL END AS other_heeft_foto
      FROM personal_messages pm
      JOIN users sender ON sender.id = pm.sender_id
      JOIN users recipient ON recipient.id = pm.recipient_id
@@ -307,7 +311,7 @@ app.get('/api/users', requireAuth, async (req, res) => {
     const { q } = req.query;
     if (!q) return res.json([]);
     const result = await pool.query(
-      'SELECT id, username FROM users WHERE username ILIKE $1 ORDER BY username LIMIT 20',
+      'SELECT id, username, avatar_image_id IS NOT NULL AS heeft_foto FROM users WHERE username ILIKE $1 ORDER BY username LIMIT 20',
       [`%${q}%`]
     );
     res.json(await attachCosmetics(result.rows, ['id']));
@@ -324,19 +328,19 @@ app.get('/api/friends', requireAuth, async (req, res) => {
 
     const [accepted, incoming, outgoing] = await Promise.all([
       pool.query(
-        `SELECT f.friend_id AS other_id, u.username AS other_username, f.created_at
+        `SELECT f.friend_id AS other_id, u.username AS other_username, u.avatar_image_id IS NOT NULL AS heeft_foto, f.created_at
          FROM friends f JOIN users u ON u.id = f.friend_id
          WHERE f.user_id = $1 AND f.status = 'accepted'`,
         [userId]
       ),
       pool.query(
-        `SELECT f.user_id AS other_id, u.username AS other_username, f.created_at
+        `SELECT f.user_id AS other_id, u.username AS other_username, u.avatar_image_id IS NOT NULL AS heeft_foto, f.created_at
          FROM friends f JOIN users u ON u.id = f.user_id
          WHERE f.friend_id = $1 AND f.status = 'pending'`,
         [userId]
       ),
       pool.query(
-        `SELECT f.friend_id AS other_id, u.username AS other_username, f.created_at
+        `SELECT f.friend_id AS other_id, u.username AS other_username, u.avatar_image_id IS NOT NULL AS heeft_foto, f.created_at
          FROM friends f JOIN users u ON u.id = f.friend_id
          WHERE f.user_id = $1 AND f.status = 'pending'`,
         [userId]
@@ -448,6 +452,7 @@ app.get('/api/teams', requireAuth, async (req, res) => {
   try {
     const result = await pool.query(
       `SELECT t.id, t.name, t.description, t.privacy, t.owner_id, u.username AS owner_username,
+              u.avatar_image_id IS NOT NULL AS owner_heeft_foto,
               EXISTS (SELECT 1 FROM team_members m WHERE m.team_id = t.id AND m.user_id = $1) AS joined,
               (SELECT COUNT(*)::int FROM team_members m WHERE m.team_id = t.id) AS member_count
        FROM teams t JOIN users u ON u.id = t.owner_id
@@ -536,7 +541,7 @@ app.get('/api/teams/:id/members', requireAuth, async (req, res) => {
     if (member.rows.length === 0) return res.status(403).json({ error: 'je zit niet in dit team' });
 
     const result = await pool.query(
-      `SELECT u.id, u.username, (t.owner_id = u.id) AS is_owner
+      `SELECT u.id, u.username, u.avatar_image_id IS NOT NULL AS heeft_foto, (t.owner_id = u.id) AS is_owner
        FROM team_members m
        JOIN users u ON u.id = m.user_id
        JOIN teams t ON t.id = m.team_id
@@ -559,7 +564,7 @@ app.get('/api/teams/:id/messages', requireAuth, async (req, res) => {
     if (member.rows.length === 0) return res.status(403).json({ error: 'je zit niet in dit team' });
 
     const result = await pool.query(
-      `SELECT tm.*, u.username AS sender_username
+      `SELECT tm.*, u.username AS sender_username, u.avatar_image_id IS NOT NULL AS sender_heeft_foto
        FROM team_messages tm JOIN users u ON u.id = tm.sender_id
        WHERE tm.team_id = $1 ORDER BY tm.id`,
       [req.params.id]
@@ -775,15 +780,130 @@ app.post('/api/images/sweep', requireAuth, async (req, res) => {
       `DELETE FROM images i
        WHERE i.uploader_id = $1
          AND i.created_at < $2
-         AND NOT EXISTS (SELECT 1 FROM dm_message_images mi WHERE mi.image_id = i.id)
-         AND NOT EXISTS (SELECT 1 FROM team_message_images mi WHERE mi.image_id = i.id)
-       RETURNING filename`,
+          AND NOT EXISTS (SELECT 1 FROM dm_message_images mi WHERE mi.image_id = i.id)
+          AND NOT EXISTS (SELECT 1 FROM team_message_images mi WHERE mi.image_id = i.id)
+          AND NOT EXISTS (SELECT 1 FROM users u WHERE u.avatar_image_id = i.id)
+        RETURNING filename`,
       [req.user.id, cutoff]
     );
     for (const row of orphans.rows) {
       fs.rm(path.join(UPLOAD_DIR, path.basename(row.filename)), { force: true }, () => {});
     }
     res.json({ removed: orphans.rows.length });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'oei' });
+  }
+});
+
+async function deleteOrphanAvatarImage(client, oldId, uploaderId) {
+  if (oldId == null) return null;
+  const orphan = await client.query(
+    `DELETE FROM images WHERE id = $1 AND uploader_id = $2
+     AND NOT EXISTS (SELECT 1 FROM dm_message_images WHERE image_id = $1)
+     AND NOT EXISTS (SELECT 1 FROM team_message_images WHERE image_id = $1)
+     AND NOT EXISTS (SELECT 1 FROM users WHERE avatar_image_id = $1)
+     RETURNING filename`,
+    [oldId, uploaderId]
+  );
+  return orphan.rows.length > 0 ? orphan.rows[0].filename : null;
+}
+
+app.post('/api/profile/photo', requireAuth, express.raw({
+  type: Object.keys(IMAGE_TYPES),
+  limit: MAX_AVATAR_BYTES
+}), async (req, res) => {
+  const buf = req.body;
+  const claimed = String(req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
+  if (!Buffer.isBuffer(buf) || buf.length === 0) {
+    if (claimed && !IMAGE_TYPES[claimed]) return res.status(415).json({ error: 'alleen png, jpg, gif en webp' });
+    return res.status(400).json({ error: 'geen afbeelding ontvangen' });
+  }
+  const mime = sniffImageType(buf);
+  if (!mime) return res.status(415).json({ error: 'alleen png, jpg, gif en webp' });
+
+  const usage = await pool.query(
+    'SELECT COALESCE(SUM(byte_size), 0)::bigint AS bytes, COUNT(*)::bigint AS count FROM images WHERE uploader_id = $1',
+    [req.user.id]
+  );
+  const used = usage.rows[0];
+  if (Number(used.count) >= MAX_IMAGES_PER_USER) {
+    return res.status(413).json({ error: `je hebt al ${MAX_IMAGES_PER_USER} plaatjes, ruim wat op` });
+  }
+  if (Number(used.bytes) + buf.length > MAX_IMAGE_BYTES_PER_USER) {
+    const vrije = Math.max(0, MAX_IMAGE_BYTES_PER_USER - Number(used.bytes));
+    return res.status(413).json({ error: `je hebt nog ${mb(vrije)} van je ${mb(MAX_IMAGE_BYTES_PER_USER)} plaatjesruimte over` });
+  }
+
+  const filename = `${crypto.randomBytes(16).toString('hex')}.${IMAGE_TYPES[mime].ext}`;
+  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+  fs.writeFileSync(path.join(UPLOAD_DIR, filename), buf);
+
+  const client = await pool.connect();
+  let avatarId = null;
+  let oldFilename = null;
+  try {
+    await client.query('BEGIN');
+    const inserted = await client.query(
+      'INSERT INTO images (uploader_id, filename, mime, byte_size) VALUES ($1, $2, $3, $4) RETURNING id',
+      [req.user.id, filename, mime, buf.length]
+    );
+    avatarId = inserted.rows[0].id;
+    const previous = await client.query('SELECT avatar_image_id FROM users WHERE id = $1 FOR UPDATE', [req.user.id]);
+    await client.query('UPDATE users SET avatar_image_id = $1 WHERE id = $2', [avatarId, req.user.id]);
+    oldFilename = await deleteOrphanAvatarImage(client, previous.rows[0]?.avatar_image_id, req.user.id);
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    fs.rm(path.join(UPLOAD_DIR, filename), { force: true }, () => {});
+    console.error(err);
+    return res.status(500).json({ error: 'opslaan mislukt' });
+  } finally {
+    client.release();
+  }
+  if (oldFilename) fs.rm(path.join(UPLOAD_DIR, path.basename(oldFilename)), { force: true }, () => {});
+  res.json({ ok: true, avatar_image_id: avatarId, url: `/api/avatar/${req.user.id}` });
+});
+
+app.delete('/api/profile/photo', requireAuth, async (req, res) => {
+  const client = await pool.connect();
+  let oldFilename = null;
+  try {
+    await client.query('BEGIN');
+    const previous = await client.query('SELECT avatar_image_id FROM users WHERE id = $1 FOR UPDATE', [req.user.id]);
+    await client.query('UPDATE users SET avatar_image_id = NULL WHERE id = $1', [req.user.id]);
+    oldFilename = await deleteOrphanAvatarImage(client, previous.rows[0]?.avatar_image_id, req.user.id);
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error(err);
+    return res.status(500).json({ error: 'verwijderen mislukt' });
+  } finally {
+    client.release();
+  }
+  if (oldFilename) fs.rm(path.join(UPLOAD_DIR, path.basename(oldFilename)), { force: true }, () => {});
+  res.json({ ok: true });
+});
+
+app.get('/api/avatar/:userId', requireAuth, async (req, res) => {
+  try {
+    const id = Number(req.params.userId);
+    if (!Number.isInteger(id) || id < 1) return res.status(400).json({ error: 'id is fout' });
+    const result = await pool.query(
+      `SELECT i.filename, i.mime, i.byte_size
+       FROM users u JOIN images i ON i.id = u.avatar_image_id
+       WHERE u.id = $1`,
+      [id]
+    );
+    if (result.rows.length === 0) return res.status(404).json({ error: 'geen profielfoto' });
+    const img = result.rows[0];
+    const file = path.join(UPLOAD_DIR, path.basename(img.filename));
+    if (!fs.existsSync(file)) return res.status(404).json({ error: 'profielfoto weg van schijf' });
+    res.setHeader('Content-Type', img.mime);
+    res.setHeader('Content-Length', img.byte_size);
+    res.setHeader('Cache-Control', 'private, no-cache');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    fs.createReadStream(file).pipe(res);
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'oei' });
@@ -1453,7 +1573,8 @@ require('./blokken').register(app, pool);
 
 app.use((err, req, res, next) => {
   if (err?.type === 'entity.too.large') {
-    return res.status(413).json({ error: 'afbeelding is te groot (max 5MB)' });
+    const limiet = req.path === '/api/profile/photo' ? '2MB' : '5MB';
+    return res.status(413).json({ error: `afbeelding is te groot (max ${limiet})` });
   }
   if (err?.type === 'encoding.unsupported' || err?.status === 415) {
     return res.status(415).json({ error: 'alleen png, jpg, gif en webp' });

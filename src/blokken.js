@@ -27,6 +27,12 @@ function formatDatum(waarde) {
   return escapeHtml(d.toLocaleString('nl-NL', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }));
 }
 
+function avatarHtml(userId, naam, heeftFoto) {
+  const init = escapeHtml(String(naam ?? '?').trim().charAt(0).toUpperCase());
+  const img = heeftFoto ? `<img src="/api/avatar/${Number(userId)}" alt="" loading="lazy">` : '';
+  return `<span class="avatar avatar-klein">${init}${img}</span>`;
+}
+
 const MENU_ITEMS = [
   { href: '/dashboard.html', label: 'chat', key: 'chat', icon: '/img/menu-chat.svg', alt: 'Icoon chat' },
   { href: '/teams', label: 'teams', key: 'teams', icon: '/img/menu-teams.svg', alt: 'Icoon teams' },
@@ -114,6 +120,7 @@ function renderPagina({ titel, subtitel = '', actief = '', bodyClass = '', inhou
   <title>${escapeHtml(titel)} – overzicht</title>
   <link rel="stylesheet" href="/meow.css">
   <link rel="stylesheet" href="/themes.css">
+  <link rel="stylesheet" href="/avatars.css">
   <link rel="stylesheet" href="/overzicht.css">
   <script src="/theme.js"></script>
 </head>
@@ -414,7 +421,7 @@ function register(app, pool) {
   const directeToegang = (req, res) => {
     res.status(403).type('html').send(`<!doctype html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>403 – geen toegang</title>
-<link rel="stylesheet" href="/meow.css"><link rel="stylesheet" href="/themes.css"><link rel="stylesheet" href="/overzicht.css"></head>
+<link rel="stylesheet" href="/meow.css"><link rel="stylesheet" href="/themes.css"><link rel="stylesheet" href="/avatars.css"><link rel="stylesheet" href="/overzicht.css"></head>
 <body class="overzicht-body page-fout"><main class="losse-fout" id="inhoud"><section class="kaart fout-kaart">
 <h1 class="pagina-titel">403 – Geen toegang</h1>
 <p>Dit bestand is alleen voor de server en kan niet direct in de browser worden geopend.</p>
@@ -505,13 +512,14 @@ function register(app, pool) {
       voerUit(pool, `
         SELECT t.id, t.name, t.description, t.privacy, t.created_at, t.owner_id,
                COALESCE(u.username, 'onbekend') AS eigenaar,
+               u.avatar_image_id IS NOT NULL AS eigenaar_heeft_foto,
                COUNT(tm.id)::int AS aantal_leden,
                EXISTS (SELECT 1 FROM team_members mine WHERE mine.team_id = t.id AND mine.user_id = $1) AS is_lid
         FROM teams t
         LEFT JOIN users u ON u.id = t.owner_id
         LEFT JOIN team_members tm ON tm.team_id = t.id
         ${whereSql}
-        GROUP BY t.id, u.username
+        GROUP BY t.id, u.username, u.avatar_image_id
         ORDER BY ${kolomSql} ${richting} NULLS LAST, t.id ASC
         LIMIT 200`, params),
       voerUit(pool, `SELECT COUNT(*)::int AS totaal, COUNT(*) FILTER (WHERE privacy = 'open')::int AS openbaar FROM teams`)
@@ -531,7 +539,7 @@ function register(app, pool) {
       return `<tr${eenString(req.query.nieuw_team) === String(t.id) ? ' class="nieuw-rij"' : ''}>
       <td class="team-cel"><a class="titel-link" href="/leden?team_id=${Number(t.id)}">${escapeHtml(t.name)}</a>${badgeHtml}</td>
       <td class="tabel-beschrijving">${beschrijving}</td>
-      <td><a href="/mensen?q=${encodeURIComponent(t.eigenaar)}">${escapeHtml(t.eigenaar)}</a></td>
+      <td>${avatarHtml(t.owner_id, t.eigenaar, t.eigenaar_heeft_foto)}<a href="/mensen?q=${encodeURIComponent(t.eigenaar)}">${escapeHtml(t.eigenaar)}</a></td>
       <td><a href="/leden?team_id=${Number(t.id)}">${Number(t.aantal_leden)}</a></td>
       <td class="tabel-datum">${formatDatum(t.created_at)}</td>
       <td><a class="knop klein secundair" href="${actieHref}">${actieLabel}</a></td>
@@ -600,6 +608,7 @@ function register(app, pool) {
 
     const result = await voerUit(pool, `
       SELECT u.id, u.username, u.is_admin, u.created_at,
+             u.avatar_image_id IS NOT NULL AS heeft_foto,
              COUNT(tm.id)::int AS aantal_teams,
              ${vriendExists} AS is_vriend
       FROM users u
@@ -611,7 +620,7 @@ function register(app, pool) {
 
     const rijen = result.rows.map((u) => {
       const isZelf = Number(u.id) === Number(req.user.id);
-      const naamCel = `<a class="titel-link" href="/leden?q=${encodeURIComponent(u.username)}">${escapeHtml(u.username)}</a>${u.is_vriend ? ' <span class="badge badge-lid">vriend</span>' : ''}`;
+      const naamCel = `${avatarHtml(u.id, u.username, u.heeft_foto)}<a class="titel-link" href="/leden?q=${encodeURIComponent(u.username)}">${escapeHtml(u.username)}</a>${u.is_vriend ? ' <span class="badge badge-lid">vriend</span>' : ''}`;
       const rolCel = u.is_admin ? '<span class="badge badge-admin">beheerder</span>' : 'lid';
       const actieCel = isZelf
         ? '<span class="muted-tekst">jijzelf</span>'
@@ -680,6 +689,7 @@ function register(app, pool) {
     const [result, teamsResult] = await Promise.all([
       voerUit(pool, `
         SELECT tm.id, u.id AS user_id, u.username AS gebruiker, t.id AS team_id, t.name AS team,
+               u.avatar_image_id IS NOT NULL AS heeft_foto,
                (t.owner_id = u.id) AS is_eigenaar
         FROM team_members tm
         JOIN users u ON u.id = tm.user_id
@@ -702,7 +712,7 @@ function register(app, pool) {
     </div>`;
 
     const rijen = result.rows.map((l) => `<tr>
-      <td><a class="titel-link" href="/mensen?q=${encodeURIComponent(l.gebruiker)}">${escapeHtml(l.gebruiker)}</a></td>
+      <td>${avatarHtml(l.user_id, l.gebruiker, l.heeft_foto)}<a class="titel-link" href="/mensen?q=${encodeURIComponent(l.gebruiker)}">${escapeHtml(l.gebruiker)}</a></td>
       <td><a href="/teams?q=${encodeURIComponent(l.team)}">${escapeHtml(l.team)}</a></td>
       <td>${l.is_eigenaar ? '<span class="badge badge-eigenaar">eigenaar</span>' : 'lid'}</td>
       <td><a class="knop klein secundair" href="/dashboard.html?team=${Number(l.team_id)}">Open teamchat</a></td>

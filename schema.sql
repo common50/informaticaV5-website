@@ -207,6 +207,9 @@ CREATE TABLE images (
 );
 CREATE INDEX images_uploader_idx ON images(uploader_id);
 
+ALTER TABLE users ADD COLUMN avatar_image_id INT REFERENCES images(id) ON DELETE SET NULL;
+CREATE INDEX users_avatar_image_idx ON users(avatar_image_id);
+
 CREATE TABLE dm_message_images (
     message_id INT NOT NULL,
     image_id INT NOT NULL,

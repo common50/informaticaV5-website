@@ -1,0 +1,81 @@
+.avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--rail);
+  color: var(--on-accent);
+  border: 1px solid var(--border);
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: middle;
+  overflow: hidden;
+}
+
+.avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.avatar-mini { width: 18px; height: 18px; font-size: 0.6rem; }
+.avatar-klein { width: 26px; height: 26px; font-size: 0.72rem; }
+.avatar-groot { width: 48px; height: 48px; font-size: 1.1rem; }
+
+.chat-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.chat-item > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.message .sender {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.message.sent .sender { justify-content: flex-end; }
+.message.received .sender { justify-content: flex-start; }
+
+.avatar-instelling {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.avatar-buttons {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.avatar-msg {
+  flex-basis: 100%;
+  min-height: 1em;
+  font-size: 0.8rem;
+  color: var(--muted);
+  text-align: right;
+}
+
+#whoAmI {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.data-tabel .avatar-klein {
+  margin-right: 6px;
+  vertical-align: -5px;
+}

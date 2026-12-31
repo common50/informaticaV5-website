@@ -19,6 +19,23 @@ const professionalToggle = document.getElementById('professionalToggle');
 const MESSAGE_WRAP_LENGTH = 40;
 const MESSAGE_MAX_LENGTH = 500;
 const MAX_IMAGES_PER_MESSAGE = 4;
+const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
+const AVATAR_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+
+function avatarSpan(userId, naam, grootte = 'avatar-klein', heeftFoto = false) {
+  const span = document.createElement('span');
+  span.className = `avatar ${grootte}`;
+  span.textContent = String(naam ?? '?').trim().charAt(0).toUpperCase();
+  if (heeftFoto) {
+    const img = document.createElement('img');
+    img.src = `/api/avatar/${Number(userId)}`;
+    img.alt = '';
+    img.loading = 'lazy';
+    img.addEventListener('error', () => img.remove());
+    span.appendChild(img);
+  }
+  return span;
+}
 
 let me = null;
 let professionalMode = false;
@@ -63,8 +80,20 @@ async function boot() {
 function renderWhoAmI() {
   const whoAmI = document.getElementById('whoAmI');
   whoAmI.textContent = '';
+  whoAmI.appendChild(avatarSpan(me.id, me.username, 'avatar-klein', me.heeft_foto));
+  whoAmI.append(' ');
   whoAmI.appendChild(styledName(`${me.username} (${me.id})`, professionalMode ? {} : me.cosmetics));
   if (me.is_admin) whoAmI.append(' · admin 🛡️');
+  renderAvatarPreview();
+}
+
+function renderAvatarPreview() {
+  const preview = document.getElementById('avatarPreview');
+  preview.textContent = '';
+  const avatar = avatarSpan(me.id, me.username, 'avatar-groot', me.heeft_foto);
+  const img = avatar.querySelector('img');
+  if (img) img.removeAttribute('loading');
+  preview.appendChild(avatar);
 }
 
 const themeSelect = document.getElementById('themeSelect');
@@ -106,6 +135,53 @@ themeSelect.addEventListener('change', (e) => {
 window.addEventListener('themechange', (e) => {
   themeSelect.value = e.detail;
   renderThemeSwatches();
+});
+
+function showAvatarMsg(text) {
+  const el = document.getElementById('avatarMsg');
+  el.textContent = text;
+}
+
+const avatarInput = document.getElementById('avatarInput');
+document.getElementById('avatarUploadBtn').addEventListener('click', () => avatarInput.click());
+avatarInput.addEventListener('change', async () => {
+  const file = avatarInput.files?.[0];
+  avatarInput.value = '';
+  if (!file) return;
+  if (!AVATAR_TYPES.includes(file.type)) {
+    showAvatarMsg('alleen png, jpg, gif en webp');
+    return;
+  }
+  if (file.size > MAX_AVATAR_BYTES) {
+    showAvatarMsg('profielfoto is te groot (max 2MB)');
+    return;
+  }
+  showAvatarMsg('uploaden...');
+  const res = await fetch('/api/profile/photo', { method: 'POST', headers: { 'Content-Type': file.type }, body: file });
+  if (!res.ok) {
+    const fout = await res.json().catch(() => ({}));
+    showAvatarMsg(fout.error ?? 'uploaden mislukt');
+    return;
+  }
+  me.heeft_foto = true;
+  renderAvatarPreview();
+  renderWhoAmI();
+  showAvatarMsg('profielfoto opgeslagen');
+  await refreshEverything();
+});
+
+document.getElementById('avatarDeleteBtn').addEventListener('click', async () => {
+  const res = await fetch('/api/profile/photo', { method: 'DELETE' });
+  if (!res.ok) {
+    const fout = await res.json().catch(() => ({}));
+    showAvatarMsg(fout.error ?? 'verwijderen mislukt');
+    return;
+  }
+  me.heeft_foto = false;
+  renderAvatarPreview();
+  renderWhoAmI();
+  showAvatarMsg('profielfoto verwijderd');
+  await refreshEverything();
 });
 
 professionalToggle.addEventListener('change', async (e) => {
@@ -259,6 +335,7 @@ async function renderCurrent(rows) {
     if (currentChat.type === 'team' || readOnly) {
       const wie = document.createElement('div');
       wie.className = 'sender';
+      wie.appendChild(avatarSpan(m.sender_id, m.sender_username ?? `gebruiker ${m.sender_id}`, 'avatar-mini', m.sender_heeft_foto));
       wie.appendChild(nameSpan(m.sender_username ?? `gebruiker ${m.sender_id}`, undefined, m.sender_id));
       meow.appendChild(wie);
     }
@@ -355,17 +432,17 @@ async function renderChatLists(stroopwafels, teams) {
 
   const chats = new Map();
   for (const f of friendData.friends) {
-    if (!chats.has(f.other_id)) chats.set(f.other_id, f.other_username);
+    if (!chats.has(f.other_id)) chats.set(f.other_id, { name: f.other_username, heeftFoto: f.heeft_foto });
   }
   for (const mimi of stroopwafels) {
     const otherId = mimi.sender_id === me.id ? mimi.recipient_id : mimi.sender_id;
-    if (!chats.has(otherId)) chats.set(otherId, mimi.other_username ?? `gebruiker ${otherId}`);
+    if (!chats.has(otherId)) chats.set(otherId, { name: mimi.other_username ?? `gebruiker ${otherId}`, heeftFoto: mimi.other_heeft_foto });
   }
 
   chatList.innerHTML = '';
-  for (const [otherId, name] of chats) {
-    if (q && !name.toLowerCase().includes(q)) continue;
-    chatList.appendChild(row(`${name}`, () => openDm(otherId, name), otherId));
+  for (const [otherId, info] of chats) {
+    if (q && !info.name.toLowerCase().includes(q)) continue;
+    chatList.appendChild(row(`${info.name}`, () => openDm(otherId, info.name), otherId, info.heeftFoto));
   }
   if (chatList.children.length === 0) {
     chatList.appendChild(emptyRow(q ? 'niemand gevonden 😿' : 'nog geen chats, zoek iemand via 👥'));
@@ -387,12 +464,15 @@ async function renderChatLists(stroopwafels, teams) {
   }
 }
 
-function row(text, onClick, userId) {
+function row(text, onClick, userId, heeftFoto = false) {
   const li = document.createElement('li');
   li.className = 'chat-item';
   const cosmetics = userId == null || professionalMode ? null : cosmeticCache.get(userId);
   const frame = cosmetics?.frame?.value?.emoji;
-  li.textContent = frame ? `${frame} ${text}` : text;
+  if (userId != null) li.appendChild(avatarSpan(userId, text, 'avatar-klein', heeftFoto));
+  const label = document.createElement('span');
+  label.textContent = frame ? `${frame} ${text}` : text;
+  li.appendChild(label);
   applyCosmetics(li, cosmetics);
   li.addEventListener('click', onClick);
   return li;
@@ -698,6 +778,7 @@ function incomingItem(r) {
   const d = document.createElement('div');
   d.className = 'people-item';
   d.append(
+    avatarSpan(r.other_id, r.other_username, 'avatar-klein', r.heeft_foto),
     nameSpan(r.other_username, () => openDm(r.other_id, r.other_username), r.other_id),
     btn('accepteren', 'primary', () => accepteer(r.other_id)),
     btn('nee', 'danger', () => verwijder(r.other_id))
@@ -709,6 +790,7 @@ function outgoingItem(r) {
   const d = document.createElement('div');
   d.className = 'people-item';
   d.append(
+    avatarSpan(r.other_id, r.other_username, 'avatar-klein', r.heeft_foto),
     nameSpan(r.other_username, () => openDm(r.other_id, r.other_username), r.other_id),
     btn('annuleren', 'ghost', () => verwijder(r.other_id))
   );
@@ -719,6 +801,7 @@ function friendItem(f) {
   const d = document.createElement('div');
   d.className = 'people-item';
   d.append(
+    avatarSpan(f.other_id, f.other_username, 'avatar-klein', f.heeft_foto),
     nameSpan(f.other_username, () => openDm(f.other_id, f.other_username), f.other_id),
     btn('chatten', 'primary', () => openDm(f.other_id, f.other_username)),
     btn('🗑', 'ghost', () => verwijder(f.other_id))
@@ -773,6 +856,7 @@ async function renderSearch(q) {
 
     const d = document.createElement('div');
     d.className = 'people-item';
+    d.appendChild(avatarSpan(u.id, u.username, 'avatar-klein', u.heeft_foto));
 
     if (isFriend(u.id)) {
       d.append(

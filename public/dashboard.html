@@ -4,6 +4,7 @@
     <title>dashboard</title>
     <link rel="stylesheet" href="meow.css">
     <link rel="stylesheet" href="themes.css">
+    <link rel="stylesheet" href="avatars.css">
     <script src="theme.js"></script>
 </head>
 <body>
@@ -77,6 +78,21 @@
             <div class="messages" id="messages"></div>
 
             <div class="view settings-panel hidden" id="settingsPanel">
+                <div class="setting-row">
+                    <div class="avatar-instelling">
+                        <span class="avatar avatar-groot" id="avatarPreview"></span>
+                        <div>
+                            <h4>profielfoto</h4>
+                            <p>png, jpg, gif of webp, maximaal 2 MB</p>
+                        </div>
+                    </div>
+                    <div class="buttons avatar-buttons">
+                        <input type="file" id="avatarInput" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
+                        <button class="btn-sm primary" id="avatarUploadBtn" type="button">foto kiezen</button>
+                        <button class="btn-sm ghost" id="avatarDeleteBtn" type="button">verwijderen</button>
+                        <span id="avatarMsg" class="avatar-msg"></span>
+                    </div>
+                </div>
                 <div class="setting-row">
                     <div>
                         <h4>thema</h4>
